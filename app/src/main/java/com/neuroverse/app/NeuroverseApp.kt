@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -95,7 +96,7 @@ fun NeuroverseApp() {
             BottomNavTab(NavRoutes.HOME, "Home", Icons.Default.Home),
             BottomNavTab(NavRoutes.BRAIN_ARENA, "Brain", Icons.Default.Psychology),
             BottomNavTab(NavRoutes.ENGLISH_MASTERY, "English", Icons.Default.Translate),
-            BottomNavTab(NavRoutes.PROGRESS, "Progress", Icons.Default.BarChart),
+            BottomNavTab(NavRoutes.PROGRESS, "Stats", Icons.Default.BarChart),
             BottomNavTab(NavRoutes.NEURO_AI, "AI", Icons.Default.AutoAwesome),
             BottomNavTab(NavRoutes.SETTINGS, "Settings", Icons.Default.Settings)
         )
@@ -127,7 +128,14 @@ fun NeuroverseApp() {
                                 selected = selected,
                                 onClick = safeNav,
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label, maxLines = 1) }
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                             )
                         }
                     }

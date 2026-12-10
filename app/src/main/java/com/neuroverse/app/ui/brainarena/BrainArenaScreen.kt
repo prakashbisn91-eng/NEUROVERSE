@@ -1,5 +1,6 @@
 package com.neuroverse.app.ui.brainarena
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,11 +29,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.neuroverse.app.games.DifficultyScaler
 import com.neuroverse.app.games.GameCatalog
 import com.neuroverse.app.models.BrainArenaProgress
+import com.neuroverse.app.models.BrainGameMechanic
 import com.neuroverse.app.models.CognitiveCategory
 import com.neuroverse.app.ui.components.MetricPill
 import com.neuroverse.app.ui.components.SafeActionButton
@@ -62,10 +67,11 @@ fun BrainArenaScreen(
             Text(
                 text = "Brain Arena",
                 style = MaterialTheme.typography.headlineLarge,
-                color = BrainPrimary
+                color = BrainPrimary,
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "10 Cognitive Categories • 20 Playable Games • 1,000 Progressive Levels Each",
+                text = "10 Cognitive Categories • 20 Playable Games • Live Animated Arcade",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -134,11 +140,19 @@ fun BrainArenaScreen(
             val stage = DifficultyScaler.stageForLevel(unlocked)
             val openDetail = rememberDebouncedClick { onOpenGame(game.id) }
 
+            val animatedTag = when (game.mechanic) {
+                BrainGameMechanic.ATTENTION_SWITCH, BrainGameMechanic.CONSTRAINT_PLANNING -> "🚂 TRAIN ARCADE"
+                BrainGameMechanic.RAPID_SYMBOL_MATCH -> "🃏 3D CARD FLIP"
+                BrainGameMechanic.VISUAL_GRID_MEMORY -> "✨ 3D MATRIX"
+                else -> null
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                border = if (animatedTag != null) BorderStroke(1.2.dp, Color(0xFF6366F1).copy(alpha = 0.45f)) else null
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -146,19 +160,36 @@ fun BrainArenaScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = BrainPrimary.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = game.category.displayName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = BrainPrimary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = BrainPrimary.copy(alpha = 0.12f)
+                            ) {
+                                Text(
+                                    text = game.category.shortName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BrainPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                            if (animatedTag != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFF4F46E5)
+                                ) {
+                                    Text(
+                                        text = animatedTag,
+                                        fontSize = 10.sp,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
                         }
                         Text(
-                            text = "${stage.label} • Lv $unlocked/${game.maxLevels}",
+                            text = "${stage.label} • Lv $unlocked",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
@@ -177,7 +208,8 @@ fun BrainArenaScreen(
                         progress = { (unlocked.toFloat() / game.maxLevels.toFloat()).coerceIn(0.01f, 1f) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp),
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp)),
                         color = BrainPrimary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -192,7 +224,7 @@ fun BrainArenaScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         SafeActionButton(
-                            text = "Open Game",
+                            text = if (animatedTag != null) "Play Arcade" else "Open Game",
                             onClick = openDetail,
                             containerColor = BrainPrimary
                         )
