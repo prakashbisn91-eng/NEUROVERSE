@@ -168,7 +168,7 @@ fun NeuroverseApp() {
         }
     }
 
-    NeuroverseTheme(darkTheme = state.preferences.darkThemeEnabled) {
+    NeuroverseTheme(darkTheme = state.preferences.darkThemeEnabled, accentStyle = state.preferences.accentThemeStyle) {
         Scaffold(
             bottomBar = {
                 if (showBottomBar) {

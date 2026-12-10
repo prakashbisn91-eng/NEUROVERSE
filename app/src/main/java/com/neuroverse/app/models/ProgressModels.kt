@@ -83,14 +83,22 @@ data class EnglishMasteryProgress(
 @Serializable
 data class UserPreferences(
     val displayName: String = "Learner",
+    val userEmail: String = "",
+    val isEmailLoggedIn: Boolean = false,
     val isGuestMode: Boolean = true,
     val darkThemeEnabled: Boolean = false,
+    val accentThemeStyle: String = "COSMIC",
     val dailyStudyDurationMinutes: Int = 20,
     val aiAssistanceMode: AiAssistanceMode = AiAssistanceMode.LEARNING,
     val pauseTimerOnAiOpen: Boolean = true,
     val backendEndpointUrl: String = "",
     val backendAuthToken: String = "",
     val soundAndTtsEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
+    val autoPlayAudio: Boolean = true,
+    val speechSpeedRate: Float = 0.92f,
+    val showHindiSupport: Boolean = true,
+    val compactCardsEnabled: Boolean = false,
     val dailyReminderEnabled: Boolean = true,
     val dailyReminderHour: Int = 20
 )

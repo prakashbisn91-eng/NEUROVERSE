@@ -174,7 +174,7 @@ fun HomeScreen(
                                 color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = "✦ NEUROVERSE SINGULARITY v5.0",
+                                    text = "✦ NEUROVERSE ULTIMATE v5.1",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFE0F2FE),
                                     fontWeight = FontWeight.Bold,
@@ -295,7 +295,7 @@ fun HomeScreen(
                             color = NeuroIndigo.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                text = "❄ Freeze: ${state.streakFreezesAvailable}",
+                                text = if (state.preferences.isEmailLoggedIn) "✓ Gmail • ❄ ${state.streakFreezesAvailable}" else "Guest • ❄ ${state.streakFreezesAvailable}",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
