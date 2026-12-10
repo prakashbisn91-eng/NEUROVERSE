@@ -115,7 +115,13 @@ enum class EnglishGameType(
     TRANSLATION_CHALLENGE("eng_translate", "Translation Challenge", "Translate everyday Hindi into natural English"),
     WORD_ASSOCIATION("eng_assoc", "Word Association", "Connect related English concepts"),
     CONTEXT_VOCAB("eng_context", "Context Vocabulary", "Infer meaning from real-life sentences"),
-    ENGLISH_QUIZ_ARENA("eng_quiz", "English Quiz Arena", "Mixed rapid-fire challenge across all skills")
+    ENGLISH_QUIZ_ARENA("eng_quiz", "English Quiz Arena", "Mixed rapid-fire challenge across all skills"),
+    PHRASAL_VERB_PRO("eng_phrasal", "Phrasal Verb Pro", "Master real spoken phrasal verbs like native speakers"),
+    PREPOSITION_SNIPER("eng_preposition", "Preposition Sniper", "Eliminate in/on/at/since/for preposition traps"),
+    VOICE_TRANSFORMATION("eng_voice", "Active ↔ Passive Master", "Transform active and passive sentences accurately"),
+    DIRECT_INDIRECT_SPEECH("eng_speech", "Direct ↔ Indirect Speech", "Master reported speech tense & pronoun shifts"),
+    CONVERSATION_RESPONSE("eng_reply", "Smart Reply Arena", "Pick the most natural fluent reply in real life"),
+    HINGLISH_TO_PRO_ENGLISH("eng_pro_upgrade", "Basic → Pro English", "Upgrade common Hinglish into crisp natural English")
 }
 
 data class EnglishGameQuestion(

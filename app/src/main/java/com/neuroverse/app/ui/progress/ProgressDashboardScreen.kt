@@ -222,8 +222,8 @@ fun ProgressDashboardScreen(state: NeuroverseState) {
                     "Memory" to ((bp.categoryMetrics[CognitiveCategory.WORKING_MEMORY.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
                     "Logic" to ((bp.categoryMetrics[CognitiveCategory.LOGICAL_THINKING.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
                     "Speed" to ((bp.categoryMetrics[CognitiveCategory.PROCESSING_SPEED.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
-                    "Focus" to ((bp.categoryMetrics[CognitiveCategory.ATTENTION_FOCUS.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
-                    "Math" to ((bp.categoryMetrics[CognitiveCategory.MENTAL_MATH.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "Focus" to ((bp.categoryMetrics[CognitiveCategory.ATTENTION_CONCENTRATION.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "Math" to ((bp.categoryMetrics[CognitiveCategory.MATHEMATICAL_REASONING.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
                     "English" to ((ep.englishAccuracyPercent.takeIf { it > 0 } ?: 32) / 100f).coerceIn(0.18f, 1f)
                 )
                 Card(

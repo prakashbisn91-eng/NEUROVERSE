@@ -933,6 +933,105 @@ object GameCatalog {
                     "Keep your eyes near the center of the board to reduce eye travel."
                 )
             )
+        ),
+        BrainGameDefinition(
+            id = "arcade_simon_pulse",
+            title = "Simon Neon Pulse",
+            subtitle = "Glowing 4-pad memory arcade: watch neon pulses and repeat the exact sequence",
+            category = CognitiveCategory.WORKING_MEMORY,
+            mechanic = BrainGameMechanic.MEMORY_SEQUENCE,
+            tutorial = GameTutorial(
+                introduction = "Simon Neon Pulse trains auditory-visual working memory through glowing color sequences.",
+                objective = "Watch the illuminated neon pads carefully and tap them back in exact order.",
+                rules = listOf(
+                    "Each round adds one more pulse to the glowing neon sequence.",
+                    "Wait until the banner says 'Your turn!' before tapping.",
+                    "Higher levels start with longer sequences."
+                ),
+                howToPlay = listOf(
+                    "Focus on both pad color and position as each pad lights up.",
+                    "Repeat the sequence mentally in chunks of 2–3 pads.",
+                    "Tap each pad cleanly to build bonus points."
+                ),
+                controls = "Tap the 4 glowing neon pads in sequence.",
+                demonstrationPrompt = "Sequence flashed: Blue → Emerald → Amber",
+                demonstrationAnswer = "Tap Blue, then Emerald, then Amber",
+                demonstrationExplanation = "Matching the exact order completes the round with full score.",
+                guidedPracticePrompt = "If the pads flash Magenta → Blue → Magenta, which pad do you tap second?",
+                guidedPracticeOptions = listOf("Magenta", "Blue", "Amber", "Emerald"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Tapping out of order ends the current round; group pulses into pairs to remember easily.",
+                tipsAndStrategies = listOf(
+                    "Say the colors silently in rhythm as they light up.",
+                    "Track spatial corners (Top-Left, Top-Right, Bottom-Left, Bottom-Right)."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_equation_blitz",
+            title = "Equation Blitz",
+            subtitle = "Turbo mental math arcade with 2x/3x streak flame multipliers",
+            category = CognitiveCategory.MATHEMATICAL_REASONING,
+            mechanic = BrainGameMechanic.MENTAL_ARITHMETIC,
+            tutorial = GameTutorial(
+                introduction = "Equation Blitz sharpens rapid mental calculation and numerical agility under speed.",
+                objective = "Solve 12 rapid-fire equations in a row while keeping your streak multiplier alive.",
+                rules = listOf(
+                    "Tap the correct answer out of 4 choices as fast as you can.",
+                    "3+ correct in a row activates 2x points; 6+ activates 3x points.",
+                    "Higher levels introduce larger numbers and tougher multiplication."
+                ),
+                howToPlay = listOf(
+                    "Check the operator (+, −, ×) first before computing.",
+                    "Use quick mental rounding for fast addition/subtraction.",
+                    "Protect your streak to triple your score."
+                ),
+                controls = "Tap one of the 4 large answer pads.",
+                demonstrationPrompt = "14 × 6 = ?",
+                demonstrationAnswer = "84",
+                demonstrationExplanation = "10×6 = 60 and 4×6 = 24; 60 + 24 = 84.",
+                guidedPracticePrompt = "What is 28 + 17?",
+                guidedPracticeOptions = listOf("43", "45", "47", "35"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Add tens first (20+10=30), then ones (8+7=15), then combine (45).",
+                tipsAndStrategies = listOf(
+                    "Check the last digit first to eliminate wrong choices instantly.",
+                    "Stay steady—accuracy keeps your 3x streak multiplier active."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_nback_pro",
+            title = "Dual N-Back Pro",
+            subtitle = "Scientific IQ trainer: match 3x3 grid position and letter N steps back",
+            category = CognitiveCategory.ATTENTION_CONCENTRATION,
+            mechanic = BrainGameMechanic.ATTENTION_SWITCH,
+            tutorial = GameTutorial(
+                introduction = "Dual N-Back is one of the most researched cognitive tasks for boosting fluid intelligence and focus.",
+                objective = "Track both the glowing 3x3 tile position AND the displayed letter from N steps earlier.",
+                rules = listOf(
+                    "Tap POSITION MATCH if the current glowing square is the same as N steps ago.",
+                    "Tap LETTER MATCH if the current letter matches the letter from N steps ago.",
+                    "If both match, tap both buttons before the next tile appears!"
+                ),
+                howToPlay = listOf(
+                    "Memorize the first step(s) carefully.",
+                    "Compare each new tile/letter with the one from N turns earlier.",
+                    "Avoid tapping if neither position nor letter matches."
+                ),
+                controls = "Tap POSITION MATCH and/or LETTER MATCH.",
+                demonstrationPrompt = "1-Back: Step 1 = Top-Left 'K' → Step 2 = Top-Left 'R'",
+                demonstrationAnswer = "Tap POSITION MATCH",
+                demonstrationExplanation = "The square stayed Top-Left, while the letter changed from K to R.",
+                guidedPracticePrompt = "In 1-Back, Step 1 is Center 'M' and Step 2 is Bottom-Right 'M'. Which button should you tap?",
+                guidedPracticeOptions = listOf("POSITION MATCH", "LETTER MATCH", "Neither", "Pause"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Only the letter 'M' repeated; the grid position moved from Center to Bottom-Right.",
+                tipsAndStrategies = listOf(
+                    "Rehearse the last position and letter silently as a pair (e.g., 'Top-Left K').",
+                    "Stay relaxed and let your working memory refresh smoothly on each beat."
+                )
+            )
         )
     )
 

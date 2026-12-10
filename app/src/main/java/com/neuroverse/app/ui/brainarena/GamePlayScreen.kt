@@ -139,8 +139,12 @@ fun GamePlayScreen(
     val isSkyFlockArcade = game.id == "arcade_lost_migration"
     val isColorSurgeArcade = game.id == "arcade_color_match"
     val isOrbitTapArcade = game.id == "arcade_number_orbit"
+    val isSimonPulseArcade = game.id == "arcade_simon_pulse"
+    val isEquationBlitzArcade = game.id == "arcade_equation_blitz"
+    val isDualNBackArcade = game.id == "arcade_nback_pro"
     val isDedicatedArcade = isTrainArcade || isSpeedCardArcade || isBubbleMathArcade ||
-        isCardPairsArcade || isSkyFlockArcade || isColorSurgeArcade || isOrbitTapArcade
+        isCardPairsArcade || isSkyFlockArcade || isColorSurgeArcade || isOrbitTapArcade ||
+        isSimonPulseArcade || isEquationBlitzArcade || isDualNBackArcade
 
     var session by remember(gameId, level, playMode) {
         mutableStateOf(BrainGameSessionManager.startSession(game, level, playMode, randomizedPractice))
@@ -619,6 +623,72 @@ fun GamePlayScreen(
             } else if (isOrbitTapArcade) {
                 androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
                     OrbitNumberTapAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isSimonPulseArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    SimonNeonPulseAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isEquationBlitzArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    EquationBlitzAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isDualNBackArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    DualNBackProAnimatedGame(
                         level = session.level,
                         isPaused = effectivelyPaused,
                         onLiveScoreChanged = { sc, done, tot ->

@@ -106,6 +106,9 @@ fun HomeScreen(
         FeaturedArcadeGame("arcade_bubble_math", "Bubble Math Rush", "NEON ORBS", "Pop falling math orbs before they splash", Icons.Default.BubbleChart, listOf(Color(0xFF0C4A6E), Color(0xFF0284C7), Color(0xFF10B981))),
         FeaturedArcadeGame("arcade_card_pairs", "Flip Pair Memory", "3D CARD PAIRS", "Flip cosmic 3D cards & match every pair", Icons.Default.Style, listOf(Color(0xFF312E81), Color(0xFF7C3AED), Color(0xFFEC4899))),
         FeaturedArcadeGame("arcade_lost_migration", "Sky Flock Focus", "FLYING BIRDS", "Track only the golden center bird's direction", Icons.Default.Bolt, listOf(Color(0xFF0F172A), Color(0xFF1D4ED8), Color(0xFF38BDF8))),
+        FeaturedArcadeGame("arcade_simon_pulse", "Simon Neon Pulse", "NEW v4.0", "Watch glowing neon pads & repeat the sequence", Icons.Default.Bolt, listOf(Color(0xFF7C3AED), Color(0xFFEC4899))),
+        FeaturedArcadeGame("arcade_equation_blitz", "Equation Blitz", "NEW v4.0", "Rapid mental math with 2x/3x streak multipliers", Icons.Default.Bolt, listOf(Color(0xFFEA580C), Color(0xFFF59E0B))),
+        FeaturedArcadeGame("arcade_nback_pro", "Dual N-Back Pro", "IQ TRAINER", "Scientific 3x3 spatial + letter working memory", Icons.Default.Bolt, listOf(Color(0xFF0F766E), Color(0xFF06B6D4))),
         FeaturedArcadeGame("arcade_color_match", "Color Surge Reflex", "DUAL STROOP", "Match left word meaning with right ink color", Icons.Default.Psychology, listOf(Color(0xFF991B1B), Color(0xFFEA580C), Color(0xFFEAB308))),
         FeaturedArcadeGame("arcade_number_orbit", "Orbit Number Tap", "FLOATING ORBS", "Pop floating numbered orbs in order 1 → 12", Icons.Default.BubbleChart, listOf(Color(0xFF065F46), Color(0xFF0891B2), Color(0xFF4F46E5))),
         FeaturedArcadeGame("wm_visual_grid", "Memory Matrix", "3D TILE GRID", "Recall glowing neon tiles as they flip", Icons.Default.GridView, listOf(Color(0xFF0F766E), Color(0xFF4338CA), Color(0xFF7C3AED)))
@@ -170,7 +173,7 @@ fun HomeScreen(
                                 color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = "✦ NEUROVERSE PRO v3.0",
+                                    text = "✦ NEUROVERSE MASTER v4.0",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFE0F2FE),
                                     fontWeight = FontWeight.Bold,
@@ -201,7 +204,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "27 Brain Games • Fluency Lab • 180-Day English",
+                            text = "30 Brain Games • 26 English Games & Stories • Live AI",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.86f)
                         )
@@ -356,7 +359,7 @@ fun HomeScreen(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             BrainGameThumbnail(gameId = "arcade_train_switch", category = CognitiveCategory.LOGICAL_THINKING, size = 44.dp)
                             Text("Brain Arena", style = MaterialTheme.typography.titleMedium, color = BrainPrimary, fontWeight = FontWeight.ExtraBold)
-                            Text("27 games • 10 skills", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("30 games • 10 skills", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${state.brainProgress.totalLevelsCompleted} levels cleared", style = MaterialTheme.typography.labelSmall, color = BrainPrimary, fontWeight = FontWeight.Bold)
                         }
                     }

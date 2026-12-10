@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.neuroverse.app.english.EnglishGameEngine
 import com.neuroverse.app.models.EnglishGameType
+import com.neuroverse.app.ui.components.EnglishGameThumbnail
 import com.neuroverse.app.ui.components.NeuroTopBar
 import com.neuroverse.app.ui.components.SafeActionButton
 import com.neuroverse.app.ui.theme.EnglishAccent
@@ -149,7 +150,12 @@ fun EnglishGamePlayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 3 Hearts
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EnglishGameThumbnail(gameType = gameType, size = 34.dp)
+                        // 3 Hearts
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -162,6 +168,7 @@ fun EnglishGamePlayScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
                     }
 
                     // Streak Badge

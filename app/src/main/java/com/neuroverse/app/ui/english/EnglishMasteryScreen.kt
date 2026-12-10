@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
@@ -93,9 +94,18 @@ import kotlin.math.sin
 
 private enum class EnglishHubTab(val label: String) {
     PATH("Path"),
+    STORIES("Stories"),
     FLUENCY("Fluency"),
     GAMES("Games"),
     AI_CHAT("AI Chat")
+}
+
+private enum class EnglishGameFilter(val label: String) {
+    ALL("All (23)"),
+    PRO_REAL_LIFE("Pro & Real-Life"),
+    GRAMMAR("Grammar"),
+    VOCAB("Vocab & Idioms"),
+    LISTEN_READ("Listen & Read")
 }
 
 @Composable
@@ -114,6 +124,7 @@ fun EnglishMasteryScreen(
         mutableStateOf(currentLevel)
     }
     var showDayJumper by rememberSaveable { mutableStateOf(false) }
+    var selectedGameFilter by rememberSaveable { mutableStateOf(EnglishGameFilter.ALL) }
     var dayPickerValue by remember(progress.currentDay) {
         mutableIntStateOf(progress.currentDay.coerceIn(1, 180))
     }
@@ -323,6 +334,7 @@ fun EnglishMasteryScreen(
                             val selected = activeTab == tab
                             val tabIcon = when (tab) {
                                 EnglishHubTab.PATH -> Icons.Filled.School
+                                EnglishHubTab.STORIES -> Icons.Filled.MenuBook
                                 EnglishHubTab.FLUENCY -> Icons.Filled.AutoAwesome
                                 EnglishHubTab.GAMES -> Icons.Filled.SportsEsports
                                 EnglishHubTab.AI_CHAT -> Icons.Filled.RecordVoiceOver
@@ -544,6 +556,13 @@ fun EnglishMasteryScreen(
             }
 
             // TAB 2: FLUENCY LAB (ELSA Speak Coach + Babbel Phrasebook + 12 Tenses + Mistake Fixer)
+            // TAB 2: INTERACTIVE GRADED STORIES (TAP-TO-TRANSLATE)
+            if (activeTab == EnglishHubTab.STORIES) {
+                item {
+                    EnglishStoryStudio(speechHelper = speechHelper)
+                }
+            }
+
             if (activeTab == EnglishHubTab.FLUENCY) {
                 item {
                     EnglishFluencyLabSection(speechHelper = speechHelper)
@@ -568,7 +587,7 @@ fun EnglishMasteryScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Practice Arcade • 17 Skill Games",
+                                    text = "Practice Arcade • 23 Skill Games + 3 Mini-Games",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = EnglishAccent
@@ -589,7 +608,74 @@ fun EnglishMasteryScreen(
                     }
                 }
 
-                items(EnglishGameType.entries) { game ->
+                item {
+                    EnglishArcadeSection(speechHelper = speechHelper)
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "23 English Skill Games",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(EnglishGameFilter.entries) { filter ->
+                                FilterChip(
+                                    selected = selectedGameFilter == filter,
+                                    onClick = { selectedGameFilter = filter },
+                                    label = {
+                                        Text(
+                                            text = filter.label,
+                                            fontWeight = if (selectedGameFilter == filter) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = EnglishPrimary,
+                                        selectedLabelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val filteredEnglishGames = when (selectedGameFilter) {
+                    EnglishGameFilter.ALL -> EnglishGameType.entries
+                    EnglishGameFilter.PRO_REAL_LIFE -> listOf(
+                        EnglishGameType.HINGLISH_TO_PRO_ENGLISH,
+                        EnglishGameType.CONVERSATION_RESPONSE,
+                        EnglishGameType.PHRASAL_VERB_PRO,
+                        EnglishGameType.TRANSLATION_CHALLENGE,
+                        EnglishGameType.ENGLISH_QUIZ_ARENA
+                    )
+                    EnglishGameFilter.GRAMMAR -> listOf(
+                        EnglishGameType.PREPOSITION_SNIPER,
+                        EnglishGameType.VOICE_TRANSFORMATION,
+                        EnglishGameType.DIRECT_INDIRECT_SPEECH,
+                        EnglishGameType.GRAMMAR_BATTLE,
+                        EnglishGameType.SENTENCE_CORRECTION,
+                        EnglishGameType.SENTENCE_FORMATION
+                    )
+                    EnglishGameFilter.VOCAB -> listOf(
+                        EnglishGameType.VOCABULARY_CHALLENGE,
+                        EnglishGameType.WORD_MATCHING,
+                        EnglishGameType.MISSING_WORD,
+                        EnglishGameType.SYNONYM_ANTONYM,
+                        EnglishGameType.IDIOM_EXPLORER,
+                        EnglishGameType.WORD_ASSOCIATION,
+                        EnglishGameType.CONTEXT_VOCAB,
+                        EnglishGameType.SPELL_MASTER
+                    )
+                    EnglishGameFilter.LISTEN_READ -> listOf(
+                        EnglishGameType.LISTENING_CHALLENGE,
+                        EnglishGameType.PRONUNCIATION_PRACTICE,
+                        EnglishGameType.READING_SPEED,
+                        EnglishGameType.STORY_COMPLETION
+                    )
+                }
+
+                items(filteredEnglishGames) { game ->
                     val best = progress.bestScoreByEnglishGame[game.id] ?: 0
                     val cardAccent = gameAccentColor(game.ordinal)
                     Card(
