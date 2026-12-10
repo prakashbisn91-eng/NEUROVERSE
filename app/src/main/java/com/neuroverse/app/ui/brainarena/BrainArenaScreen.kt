@@ -71,7 +71,7 @@ fun BrainArenaScreen(
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "10 Cognitive Categories • 20 Playable Games • Live Animated Arcade",
+                text = "10 Cognitive Categories • ${GameCatalog.allGames.size} Playable Games • Live Animated Arcade",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -111,7 +111,7 @@ fun BrainArenaScreen(
                     FilterChip(
                         selected = selectedCategoryName == "ALL",
                         onClick = { selectedCategoryName = "ALL" },
-                        label = { Text("All (20)") },
+                        label = { Text("All (${GameCatalog.allGames.size})") },
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     )
                 }
@@ -140,10 +140,11 @@ fun BrainArenaScreen(
             val stage = DifficultyScaler.stageForLevel(unlocked)
             val openDetail = rememberDebouncedClick { onOpenGame(game.id) }
 
-            val animatedTag = when (game.mechanic) {
-                BrainGameMechanic.ATTENTION_SWITCH, BrainGameMechanic.CONSTRAINT_PLANNING -> "🚂 TRAIN ARCADE"
-                BrainGameMechanic.RAPID_SYMBOL_MATCH -> "🃏 3D CARD FLIP"
-                BrainGameMechanic.VISUAL_GRID_MEMORY -> "✨ 3D MATRIX"
+            val animatedTag = when {
+                game.id == "arcade_train_switch" -> "🚂 TRAIN ARCADE"
+                game.id == "arcade_speed_cards" -> "🃏 3D CARDS"
+                game.id == "arcade_bubble_math" -> "🫧 BUBBLE MATH"
+                game.mechanic == BrainGameMechanic.VISUAL_GRID_MEMORY -> "✨ 3D MATRIX"
                 else -> null
             }
 
@@ -152,7 +153,7 @@ fun BrainArenaScreen(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                border = if (animatedTag != null) BorderStroke(1.2.dp, Color(0xFF6366F1).copy(alpha = 0.45f)) else null
+                border = if (animatedTag != null) BorderStroke(1.4.dp, Color(0xFF4F46E5).copy(alpha = 0.50f)) else BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.10f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -176,7 +177,7 @@ fun BrainArenaScreen(
                             if (animatedTag != null) {
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = Color(0xFF4F46E5)
+                                    color = Color(0xFF4338CA)
                                 ) {
                                     Text(
                                         text = animatedTag,
@@ -196,7 +197,7 @@ fun BrainArenaScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = game.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(text = game.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = game.subtitle,
@@ -221,10 +222,11 @@ fun BrainArenaScreen(
                         Text(
                             text = if (best > 0) "Best Score: $best" else "Tutorial Ready",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
                         )
                         SafeActionButton(
-                            text = if (animatedTag != null) "Play Arcade" else "Open Game",
+                            text = if (animatedTag != null) "Play Arcade" else "Play Game",
                             onClick = openDetail,
                             containerColor = BrainPrimary
                         )

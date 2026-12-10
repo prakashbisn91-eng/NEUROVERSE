@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BubbleChart
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.GridView
@@ -96,15 +97,15 @@ fun HomeScreen(
 
     val featuredArcadeGames = listOf(
         FeaturedArcadeGame(
-            gameId = "ac_switch",
-            title = "Train Switch",
+            gameId = "arcade_train_switch",
+            title = "Train Switch Express",
             tag = "60FPS TRACKS",
             subtitle = "Flip railway switches to route colored trains",
             icon = Icons.Default.Train,
             gradient = listOf(Color(0xFF1E3A8A), Color(0xFF4F46E5), Color(0xFF06B6D4))
         ),
         FeaturedArcadeGame(
-            gameId = "ps_symbol_match",
+            gameId = "arcade_speed_cards",
             title = "Speed Card Match",
             tag = "3D CARD FLIP",
             subtitle = "Match rapid 3D cards & build fire combos",
@@ -112,16 +113,23 @@ fun HomeScreen(
             gradient = listOf(Color(0xFF6D28D9), Color(0xFFDB2777), Color(0xFFF97316))
         ),
         FeaturedArcadeGame(
+            gameId = "arcade_bubble_math",
+            title = "Bubble Math Rush",
+            tag = "NEON ORBS",
+            subtitle = "Pop falling math orbs before they splash",
+            icon = Icons.Default.BubbleChart,
+            gradient = listOf(Color(0xFF0C4A6E), Color(0xFF0284C7), Color(0xFF10B981))
+        ),
+        FeaturedArcadeGame(
             gameId = "wm_visual_grid",
             title = "Memory Matrix",
             tag = "3D TILE GRID",
             subtitle = "Recall glowing neon tiles as they flip",
             icon = Icons.Default.GridView,
-            gradient = listOf(Color(0xFF0F766E), Color(0xFF0284C7), Color(0xFF4F46E5))
+            gradient = listOf(Color(0xFF0F766E), Color(0xFF4338CA), Color(0xFF7C3AED))
         )
     )
 
-    // Subtle animated cosmic orbit for the Hero Banner
     val infiniteTransition = rememberInfiniteTransition(label = "hero_orbit")
     val orbitPulse by infiniteTransition.animateFloat(
         initialValue = 0.88f,
@@ -185,7 +193,7 @@ fun HomeScreen(
                             color = Color.White.copy(alpha = 0.16f)
                         ) {
                             Text(
-                                text = "✦ NEUROVERSE v2.0",
+                                text = "✦ NEUROVERSE PRO v2.0",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFFE0F2FE),
                                 fontWeight = FontWeight.Bold,
@@ -216,7 +224,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Animated Brain Arcade • 180-Day English Mastery",
+                        text = "23 Brain Games • Animated Arcade • 180-Day English",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.86f)
                     )
@@ -280,7 +288,7 @@ fun HomeScreen(
 
         // Featured Lumosity-Style Animated Games Carousel (1-Tap Launch!)
         item {
-            SectionHeaderRow(title = "Animated Brain Arcade", badgeText = "✨ Lumosity Style")
+            SectionHeaderRow(title = "Animated Brain Arcade", badgeText = "✨ 4 Flagship Games")
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -293,8 +301,8 @@ fun HomeScreen(
                     Card(
                         onClick = launchNow,
                         modifier = Modifier
-                            .width(230.dp)
-                            .height(158.dp),
+                            .width(236.dp)
+                            .height(162.dp),
                         shape = RoundedCornerShape(22.dp),
                         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                     ) {
@@ -395,7 +403,7 @@ fun HomeScreen(
                         .weight(1f)
                         .defaultMinSize(minHeight = 148.dp),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = BrainPrimary.copy(alpha = 0.11f)),
+                    colors = CardDefaults.cardColors(containerColor = BrainPrimary.copy(alpha = 0.10f)),
                     border = BorderStroke(1.dp, BrainPrimary.copy(alpha = 0.22f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -404,7 +412,7 @@ fun HomeScreen(
                         Text("Brain Arena", style = MaterialTheme.typography.titleMedium, color = BrainPrimary, fontWeight = FontWeight.ExtraBold)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "20 games • Animated arcade • 1,000 levels",
+                            "23 games • 10 skills • 1,000 levels each",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -425,7 +433,7 @@ fun HomeScreen(
                         .weight(1f)
                         .defaultMinSize(minHeight = 148.dp),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = EnglishPrimary.copy(alpha = 0.11f)),
+                    colors = CardDefaults.cardColors(containerColor = EnglishPrimary.copy(alpha = 0.10f)),
                     border = BorderStroke(1.dp, EnglishPrimary.copy(alpha = 0.22f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {

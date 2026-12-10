@@ -2,6 +2,9 @@ package com.neuroverse.app.ui.brainarena
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -9,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -25,10 +29,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -71,11 +82,13 @@ import com.neuroverse.app.models.ActiveScreenContext
 import com.neuroverse.app.models.BrainGameMechanic
 import com.neuroverse.app.models.GamePlayMode
 import com.neuroverse.app.ui.components.InfoBannerCard
+import com.neuroverse.app.ui.components.MetricPill
 import com.neuroverse.app.ui.components.NeuroTopBar
 import com.neuroverse.app.ui.components.SafeActionButton
 import com.neuroverse.app.ui.theme.BrainPrimary
 import com.neuroverse.app.ui.theme.ErrorRed
 import com.neuroverse.app.ui.theme.SuccessGreen
+import com.neuroverse.app.ui.theme.XpAmber
 import com.neuroverse.app.utils.rememberDebouncedClick
 import kotlinx.coroutines.delay
 
@@ -118,10 +131,11 @@ fun GamePlayScreen(
         return
     }
 
-    val isTrainArcade = game.mechanic == BrainGameMechanic.ATTENTION_SWITCH ||
-        game.mechanic == BrainGameMechanic.CONSTRAINT_PLANNING
-    val isSpeedCardArcade = game.mechanic == BrainGameMechanic.RAPID_SYMBOL_MATCH
-    val isDedicatedArcade = isTrainArcade || isSpeedCardArcade
+    // 3 Dedicated Extra Lumosity-Style Arcade Games (all 20 original games remain 100% playable!)
+    val isTrainArcade = game.id == "arcade_train_switch"
+    val isSpeedCardArcade = game.id == "arcade_speed_cards"
+    val isBubbleMathArcade = game.id == "arcade_bubble_math"
+    val isDedicatedArcade = isTrainArcade || isSpeedCardArcade || isBubbleMathArcade
 
     var session by remember(gameId, level, playMode) {
         mutableStateOf(BrainGameSessionManager.startSession(game, level, playMode, randomizedPractice))
@@ -131,6 +145,7 @@ fun GamePlayScreen(
     var liveArcadeDone by remember(session.sessionId) { mutableIntStateOf(0) }
     var liveArcadeTotal by remember(session.sessionId) { mutableIntStateOf(if (isTrainArcade) 6 else 10) }
 
+    var selectedOptionIdx by remember(session.currentPuzzle.id) { mutableIntStateOf(-1) }
     var showPauseDialog by remember { mutableStateOf(false) }
     var showExitConfirm by remember { mutableStateOf(false) }
     var hasRecordedResult by remember(session.sessionId) { mutableStateOf(false) }
@@ -138,11 +153,14 @@ fun GamePlayScreen(
     // Memorize phase state (for Sequence & Grid Memory games)
     var isMemorizingPhase by remember(session.currentPuzzle.id) {
         mutableStateOf(
-            session.currentPuzzle.mechanic == BrainGameMechanic.MEMORY_SEQUENCE ||
-                session.currentPuzzle.mechanic == BrainGameMechanic.REVERSE_MEMORY_SEQUENCE ||
-                session.currentPuzzle.mechanic == BrainGameMechanic.VISUAL_GRID_MEMORY
+            !isDedicatedArcade && (
+                session.currentPuzzle.mechanic == BrainGameMechanic.MEMORY_SEQUENCE ||
+                    session.currentPuzzle.mechanic == BrainGameMechanic.REVERSE_MEMORY_SEQUENCE ||
+                    session.currentPuzzle.mechanic == BrainGameMechanic.VISUAL_GRID_MEMORY
+                )
         )
     }
+    val memorizeProgress = remember(session.currentPuzzle.id) { Animatable(1f) }
     var selectedGridCells by remember(session.currentPuzzle.id) { mutableStateOf(setOf<Int>()) }
     var roundStartMillis by remember(session.currentPuzzle.id) { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -160,7 +178,7 @@ fun GamePlayScreen(
         label = "hud_score"
     )
 
-    // Keep Neuro AI aware of the active game puzzle (respecting Hint/Challenge modes)
+    // Keep Neuro AI aware of the active game puzzle
     LaunchedEffect(session.currentPuzzle.id, session.isCompleted) {
         onUpdateAiContext(
             ActiveScreenContext(
@@ -180,16 +198,20 @@ fun GamePlayScreen(
         }
     }
 
-    // Memorize phase countdown — pauses safely when dialog or Neuro AI opens
+    // Smooth draining memorize bar countdown
     LaunchedEffect(session.currentPuzzle.id, isMemorizingPhase, effectivelyPaused) {
         if (!isDedicatedArcade && isMemorizingPhase && !effectivelyPaused) {
-            delay(session.currentPuzzle.memoryDisplayMillis.coerceAtLeast(1800L))
+            val durationMs = session.currentPuzzle.memoryDisplayMillis.coerceAtLeast(1800L).toInt()
+            memorizeProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+            )
             isMemorizingPhase = false
             roundStartMillis = System.currentTimeMillis()
         }
     }
 
-    // Timed mode countdown — automatically stops when paused, completed, or leaving screen
+    // Timed mode countdown
     LaunchedEffect(session.sessionId, playMode, effectivelyPaused, session.isCompleted) {
         if (playMode == GamePlayMode.TIMED && !effectivelyPaused && !session.isCompleted) {
             while (secondsRemaining > 0 && !effectivelyPaused && !session.isCompleted) {
@@ -202,7 +224,7 @@ fun GamePlayScreen(
         }
     }
 
-    // Record progress exactly once when completed
+    // Record progress once when completed
     LaunchedEffect(session.isCompleted) {
         if (session.isCompleted && !hasRecordedResult) {
             hasRecordedResult = true
@@ -234,11 +256,7 @@ fun GamePlayScreen(
     Scaffold(
         topBar = {
             NeuroTopBar(
-                title = when {
-                    isTrainArcade -> "Train Switch • ${game.title}"
-                    isSpeedCardArcade -> "Speed Card Match"
-                    else -> game.title
-                },
+                title = game.title,
                 subtitle = "Lv ${session.level} (${session.currentPuzzle.stage.label}) • ${playMode.label}",
                 onBack = {
                     if (session.isCompleted) onBack() else showExitConfirm = true
@@ -254,59 +272,105 @@ fun GamePlayScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top HUD Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Pro Arcade HUD Bar
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.14f)),
+                tonalElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = if (isDedicatedArcade && !session.isCompleted) {
-                        "Progress $liveArcadeDone/$liveArcadeTotal"
-                    } else {
-                        "Round ${session.currentRound + 1}/${session.totalRounds}"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = BrainPrimary.copy(alpha = 0.14f)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "⚡ $displayedScore",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = BrainPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
-                if (playMode == GamePlayMode.TIMED) {
-                    Text(
-                        text = "${secondsRemaining}s",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (secondsRemaining <= 10) ErrorRed else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Row {
-                    IconButton(
-                        onClick = { showPauseDialog = true },
-                        modifier = Modifier.defaultMinSize(48.dp, 48.dp)
-                    ) {
-                        Icon(Icons.Default.Pause, contentDescription = "Pause game")
+                    Column {
+                        Text(
+                            text = if (isDedicatedArcade && !session.isCompleted) {
+                                "$liveArcadeDone / $liveArcadeTotal"
+                            } else {
+                                "Round ${session.currentRound + 1}/${session.totalRounds}"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        if (playMode == GamePlayMode.TIMED) {
+                            Text(
+                                text = "⏱ ${secondsRemaining}s left",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (secondsRemaining <= 10) ErrorRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
-                    IconButton(
-                        onClick = {
-                            session = BrainGameSessionManager.startSession(game, level, playMode, randomizedPractice)
-                            arcadeRunKey += 1
-                            liveArcadeScore = 0
-                            liveArcadeDone = 0
-                            secondsRemaining = scaledParams.roundTimeSeconds
-                            hasRecordedResult = false
-                        },
-                        modifier = Modifier.defaultMinSize(48.dp, 48.dp)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Restart game")
+                        if (!isDedicatedArcade && session.streak >= 2) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = XpAmber.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, XpAmber.copy(alpha = 0.5f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = XpAmber,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "x${session.streak}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color(0xFFB45309)
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = BrainPrimary.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "⚡ $displayedScore",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BrainPrimary,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    Row {
+                        IconButton(
+                            onClick = { showPauseDialog = true },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(Icons.Default.Pause, contentDescription = "Pause game")
+                        }
+                        IconButton(
+                            onClick = {
+                                session = BrainGameSessionManager.startSession(game, level, playMode, randomizedPractice)
+                                arcadeRunKey += 1
+                                liveArcadeScore = 0
+                                liveArcadeDone = 0
+                                selectedOptionIdx = -1
+                                secondsRemaining = scaledParams.roundTimeSeconds
+                                hasRecordedResult = false
+                            },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Restart game")
+                        }
                     }
                 }
             }
@@ -316,46 +380,72 @@ fun GamePlayScreen(
                     progress = { ((session.currentRound + if (session.hasSubmittedCurrentRound) 1 else 0).toFloat() / session.totalRounds.toFloat()).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(7.dp)
+                        .height(8.dp)
                         .clip(RoundedCornerShape(999.dp)),
                     color = BrainPrimary
                 )
             }
 
             if (session.isCompleted) {
-                // End-of-Session Summary Card
+                // Pro End-of-Session Victory Card
                 val accuracy = if (session.totalRounds > 0) (session.correctCount * 100) / session.totalRounds else 0
                 val passed = session.correctCount >= (session.totalRounds * 0.6).toInt().coerceAtLeast(3) &&
                     !(playMode == GamePlayMode.ACCURACY && session.correctCount < session.totalRounds)
+                val avgSec = if (session.totalRounds > 0) {
+                    String.format("%.1fs", (session.totalResponseTimeMs / 1000.0) / session.totalRounds.coerceAtLeast(1))
+                } else "0.0s"
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(26.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.5.dp, if (passed) SuccessGreen.copy(alpha = 0.5f) else BrainPrimary.copy(alpha = 0.35f))
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    border = BorderStroke(1.5.dp, if (passed) SuccessGreen.copy(alpha = 0.55f) else BrainPrimary.copy(alpha = 0.35f))
                 ) {
                     Column(
                         modifier = Modifier.padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        if (passed) listOf(Color(0xFF10B981), Color(0xFF06B6D4))
+                                        else listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
                         Text(
-                            text = if (passed) "🏆 Level ${session.level} Cleared!" else "⚡ Session Complete",
+                            text = if (passed) "Level ${session.level} Cleared!" else "Session Complete",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (passed) SuccessGreen else BrainPrimary
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MetricPill("Score", "${session.score}", BrainPrimary, Modifier.weight(1f))
+                            MetricPill("Accuracy", "$accuracy%", SuccessGreen, Modifier.weight(1f))
+                            MetricPill("Avg Pace", avgSec, XpAmber, Modifier.weight(1f))
+                        }
                         Text(
-                            text = "Score: ${session.score} • Accuracy: $accuracy% (${session.correctCount}/${session.totalRounds})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = if (passed) "Awesome run! Your progress and XP have been saved automatically." else "Nice try! Play again to master this level and unlock the next one.",
+                            text = if (passed) "Awesome work! Your progress and XP have been saved automatically." else "Great practice! Play again to master this level and unlock the next one.",
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
                         if (passed && playMode == GamePlayMode.CAMPAIGN && session.level < 1000) {
                             SafeActionButton(
                                 text = "Continue to Level ${session.level + 1}",
@@ -371,6 +461,7 @@ fun GamePlayScreen(
                                 arcadeRunKey += 1
                                 liveArcadeScore = 0
                                 liveArcadeDone = 0
+                                selectedOptionIdx = -1
                                 secondsRemaining = scaledParams.roundTimeSeconds
                                 hasRecordedResult = false
                             },
@@ -382,14 +473,13 @@ fun GamePlayScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text("Back to Game Hub")
+                            Text("Back to Game Hub", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             } else if (isTrainArcade) {
-                // Lumosity-Style 60FPS Animated Train Switch Engine
                 androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
                     TrainSwitchAnimatedGame(
                         level = session.level,
@@ -412,7 +502,6 @@ fun GamePlayScreen(
                     )
                 }
             } else if (isSpeedCardArcade) {
-                // Lumosity-Style 3D Card-Flip Speed Match Engine
                 androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
                     SpeedCardMatchAnimatedGame(
                         level = session.level,
@@ -434,77 +523,144 @@ fun GamePlayScreen(
                         }
                     )
                 }
+            } else if (isBubbleMathArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    BubbleMathAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
             } else {
-                // Animated Active Puzzle Area (with 3D Memory Matrix & Smooth Round Transitions)
+                // ================================================================
+                // UPGRADED PRO ANIMATED UI FOR ALL 20 EXISTING BRAIN ARENA GAMES
+                // ================================================================
                 AnimatedContent(
                     targetState = session.currentPuzzle,
                     transitionSpec = {
-                        (slideInHorizontally(animationSpec = tween(260)) { it / 3 } + fadeIn(tween(260))) togetherWith
-                            (slideOutHorizontally(animationSpec = tween(220)) { -it / 3 } + fadeOut(tween(220)))
+                        (slideInHorizontally(animationSpec = tween(280)) { it / 3 } + fadeIn(tween(280)) + scaleIn(initialScale = 0.96f)) togetherWith
+                            (slideOutHorizontally(animationSpec = tween(200)) { -it / 3 } + fadeOut(tween(200)))
                     },
                     label = "puzzle_transition"
                 ) { puzzle ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        border = BorderStroke(1.dp, BrainPrimary.copy(alpha = 0.14f))
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                            // Styled Category / Rule Pill
                             if (puzzle.subPrompt.isNotBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = BrainPrimary.copy(alpha = 0.12f)
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = BrainPrimary.copy(alpha = 0.12f),
+                                    border = BorderStroke(1.dp, BrainPrimary.copy(alpha = 0.22f))
                                 ) {
                                     Text(
-                                        text = puzzle.subPrompt,
+                                        text = puzzle.subPrompt.uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = BrainPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.6.sp,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                     )
                                 }
                             }
 
+                            // Sequence Memory Animated Glowing Tile Cards + Draining Bar
                             if (isMemorizingPhase && puzzle.memorySequence.isNotEmpty()) {
-                                Text("MEMORIZE THIS SEQUENCE", style = MaterialTheme.typography.labelLarge, color = BrainPrimary, fontWeight = FontWeight.Bold)
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = "✨ MEMORIZE THIS SEQUENCE",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = BrainPrimary,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    LinearProgressIndicator(
+                                        progress = { memorizeProgress.value.coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = Color(0xFF06B6D4)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(20.dp))
+                                            .background(
+                                                Brush.linearGradient(
+                                                    listOf(Color(0xFF1E1B4B), Color(0xFF4338CA), Color(0xFF0891B2))
+                                                )
+                                            )
+                                            .padding(vertical = 22.dp, horizontal = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            puzzle.memorySequence.forEach { token ->
+                                                Surface(
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    color = Color.White.copy(alpha = 0.18f),
+                                                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.45f))
+                                                ) {
+                                                    Text(
+                                                        text = token,
+                                                        fontSize = 24.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        color = Color.White,
+                                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = "Hold the tiles in mind — answer options appear automatically...",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                // Prompt Stage Box
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))
-                                            )
-                                        )
-                                        .padding(vertical = 24.dp, horizontal = 12.dp),
-                                    contentAlignment = Alignment.Center
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(BrainPrimary.copy(alpha = 0.06f))
+                                        .padding(16.dp)
                                 ) {
                                     Text(
-                                        text = puzzle.memorySequence.joinToString("  •  "),
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        textAlign = TextAlign.Center,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.ExtraBold
+                                        text = puzzle.prompt,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
-                                Text(
-                                    text = "Hold it in memory — options appear automatically...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            } else {
-                                Text(
-                                    text = puzzle.prompt,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
                             }
 
-                            // Stroop colored word display
+                            // Stroop Neon Dark Stage
                             if (puzzle.mechanic == BrainGameMechanic.STROOP_IMPULSE_CONTROL && puzzle.stroopWord.isNotBlank()) {
                                 val inkColor = when (puzzle.stroopInkColorName) {
                                     "RED" -> Color(0xFFEF4444)
@@ -516,17 +672,21 @@ fun GamePlayScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(Color(0xFF0F172A))
-                                        .padding(vertical = 24.dp),
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(Color(0xFF0F172A), Color(0xFF1E293B))
+                                            )
+                                        )
+                                        .padding(vertical = 28.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = puzzle.stroopWord,
-                                        fontSize = 40.sp,
+                                        fontSize = 44.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = inkColor,
-                                        letterSpacing = 3.sp
+                                        letterSpacing = 4.sp
                                     )
                                 }
                             }
@@ -534,11 +694,21 @@ fun GamePlayScreen(
                             // Lumosity-Style 3D Flipping Memory Matrix Grid
                             if (puzzle.mechanic == BrainGameMechanic.VISUAL_GRID_MEMORY && puzzle.gridSize > 0) {
                                 val size = puzzle.gridSize
+                                if (isMemorizingPhase) {
+                                    LinearProgressIndicator(
+                                        progress = { memorizeProgress.value.coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = Color(0xFF06B6D4)
+                                    )
+                                }
                                 Text(
                                     text = if (isMemorizingPhase) "✨ Memorize the glowing tiles..." else "Tap remembered tiles: ${selectedGridCells.size}/${puzzle.gridHighlightedCells.size}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = BrainPrimary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     for (r in 0 until size) {
@@ -548,10 +718,12 @@ fun GamePlayScreen(
                                         ) {
                                             for (c in 0 until size) {
                                                 val idx = r * size + c
+                                                val isTargetTile = idx in puzzle.gridHighlightedCells
+                                                val isSelectedTile = idx in selectedGridCells
                                                 val isLit = if (isMemorizingPhase || session.hasSubmittedCurrentRound) {
-                                                    idx in puzzle.gridHighlightedCells
+                                                    isTargetTile
                                                 } else {
-                                                    idx in selectedGridCells
+                                                    isSelectedTile
                                                 }
                                                 val tileRotation by animateFloatAsState(
                                                     targetValue = if (isLit) 180f else 0f,
@@ -562,10 +734,16 @@ fun GamePlayScreen(
                                                     label = "tile_rot_$idx"
                                                 )
                                                 val tileScale by animateFloatAsState(
-                                                    targetValue = if (isLit) 1.03f else 0.97f,
+                                                    targetValue = if (isLit) 1.03f else 0.96f,
                                                     animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
                                                     label = "tile_scale_$idx"
                                                 )
+                                                val tileColor = when {
+                                                    session.hasSubmittedCurrentRound && isTargetTile -> SuccessGreen
+                                                    session.hasSubmittedCurrentRound && isSelectedTile && !isTargetTile -> ErrorRed
+                                                    isLit -> Color(0xFF4338CA)
+                                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                                }
                                                 Surface(
                                                     onClick = {
                                                         if (!isMemorizingPhase && !session.hasSubmittedCurrentRound) {
@@ -586,10 +764,10 @@ fun GamePlayScreen(
                                                         }
                                                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
                                                     shape = RoundedCornerShape(14.dp),
-                                                    color = if (isLit) Color(0xFF4F46E5) else MaterialTheme.colorScheme.surfaceVariant,
+                                                    color = tileColor,
                                                     border = BorderStroke(
                                                         width = if (isLit) 2.dp else 1.dp,
-                                                        color = if (isLit) Color(0xFF38BDF8) else BrainPrimary.copy(alpha = 0.25f)
+                                                        color = if (isLit) Color(0xFF38BDF8) else BrainPrimary.copy(alpha = 0.22f)
                                                     )
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
@@ -625,6 +803,27 @@ fun GamePlayScreen(
                             // Visual Search Target Interactive N×N Symbol Grid
                             if (puzzle.mechanic == BrainGameMechanic.VISUAL_SEARCH_GRID && puzzle.gridSize > 0) {
                                 val size = puzzle.gridSize
+                                if (puzzle.gridTargetSymbol.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = Color(0xFF4338CA),
+                                            shadowElevation = 4.dp
+                                        ) {
+                                            Text(
+                                                text = "FIND TARGET:  ${puzzle.gridTargetSymbol}",
+                                                color = Color.White,
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     for (r in 0 until size) {
                                         Row(
@@ -653,12 +852,12 @@ fun GamePlayScreen(
                                                         MaterialTheme.colorScheme.surfaceVariant
                                                     },
                                                     border = BorderStroke(
-                                                        1.dp,
-                                                        if (session.hasSubmittedCurrentRound && isTarget) SuccessGreen else BrainPrimary.copy(alpha = 0.18f)
+                                                        if (session.hasSubmittedCurrentRound && isTarget) 2.dp else 1.dp,
+                                                        if (session.hasSubmittedCurrentRound && isTarget) SuccessGreen else BrainPrimary.copy(alpha = 0.2f)
                                                     )
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
-                                                        Text(text = symbol, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                                        Text(text = symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                                                     }
                                                 }
                                             }
@@ -667,38 +866,130 @@ fun GamePlayScreen(
                                 }
                             }
 
-                            // Standard Multiple-Choice Options (after memorize phase completes)
+                            // PRO ANIMATED OPTION CARDS (A / B / C / D Badges, Spring Scale & Glow Reveal)
                             if (!isMemorizingPhase && puzzle.options.isNotEmpty()) {
+                                val optionLabels = listOf("A", "B", "C", "D", "E", "F")
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     puzzle.options.forEachIndexed { idx, opt ->
                                         val isCorrectOpt = idx == puzzle.correctOptionIndex
-                                        val bg = when {
-                                            !session.hasSubmittedCurrentRound -> MaterialTheme.colorScheme.surfaceVariant
-                                            isCorrectOpt -> SuccessGreen.copy(alpha = 0.20f)
-                                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                        val isUserSelected = idx == selectedOptionIdx
+                                        val submitted = session.hasSubmittedCurrentRound
+
+                                        val optScale by animateFloatAsState(
+                                            targetValue = when {
+                                                submitted && isCorrectOpt -> 1.02f
+                                                submitted && isUserSelected && !isCorrectOpt -> 0.97f
+                                                else -> 1f
+                                            },
+                                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                            label = "opt_scale_$idx"
+                                        )
+
+                                        val bgColor by animateColorAsState(
+                                            targetValue = when {
+                                                !submitted -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                                                isCorrectOpt -> SuccessGreen.copy(alpha = 0.16f)
+                                                isUserSelected && !isCorrectOpt -> ErrorRed.copy(alpha = 0.16f)
+                                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+                                            },
+                                            animationSpec = tween(220),
+                                            label = "opt_bg_$idx"
+                                        )
+
+                                        val borderColor by animateColorAsState(
+                                            targetValue = when {
+                                                !submitted -> BrainPrimary.copy(alpha = 0.18f)
+                                                isCorrectOpt -> SuccessGreen
+                                                isUserSelected && !isCorrectOpt -> ErrorRed
+                                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                                            },
+                                            animationSpec = tween(220),
+                                            label = "opt_border_$idx"
+                                        )
+
+                                        val badgeBg = when {
+                                            submitted && isCorrectOpt -> SuccessGreen
+                                            submitted && isUserSelected && !isCorrectOpt -> ErrorRed
+                                            else -> BrainPrimary.copy(alpha = 0.14f)
                                         }
+                                        val badgeTextColor = if (submitted && (isCorrectOpt || isUserSelected)) {
+                                            Color.White
+                                        } else {
+                                            BrainPrimary
+                                        }
+
+                                        val stroopDotColor = if (puzzle.mechanic == BrainGameMechanic.STROOP_IMPULSE_CONTROL) {
+                                            when (opt.trim().uppercase()) {
+                                                "RED" -> Color(0xFFEF4444)
+                                                "BLUE" -> Color(0xFF3B82F6)
+                                                "GREEN" -> Color(0xFF10B981)
+                                                "ORANGE" -> Color(0xFFF97316)
+                                                "YELLOW" -> Color(0xFFEAB308)
+                                                else -> null
+                                            }
+                                        } else null
+
                                         Surface(
                                             onClick = rememberDebouncedClick {
                                                 if (!session.hasSubmittedCurrentRound) {
+                                                    selectedOptionIdx = idx
                                                     val elapsed = System.currentTimeMillis() - roundStartMillis
                                                     session = BrainGameSessionManager.submitAnswer(session, isCorrectOpt, elapsed)
                                                 }
                                             },
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .defaultMinSize(minHeight = 54.dp),
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = bg,
+                                                .scale(optScale)
+                                                .defaultMinSize(minHeight = 58.dp),
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = bgColor,
                                             border = BorderStroke(
-                                                if (session.hasSubmittedCurrentRound && isCorrectOpt) 2.dp else 1.dp,
-                                                if (session.hasSubmittedCurrentRound && isCorrectOpt) SuccessGreen else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                                width = if (submitted && (isCorrectOpt || isUserSelected)) 2.dp else 1.2.dp,
+                                                color = borderColor
                                             )
                                         ) {
-                                            Box(
-                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                                contentAlignment = Alignment.CenterStart
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
-                                                Text(text = opt, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .clip(CircleShape)
+                                                        .background(stroopDotColor ?: badgeBg),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = optionLabels.getOrElse(idx) { "${idx + 1}" },
+                                                        color = if (stroopDotColor != null) Color.White else badgeTextColor,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        fontSize = 14.sp
+                                                    )
+                                                }
+                                                Text(
+                                                    text = opt,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (submitted && isCorrectOpt) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.CheckCircle,
+                                                        contentDescription = "Correct",
+                                                        tint = SuccessGreen,
+                                                        modifier = Modifier.size(24.dp)
+                                                    )
+                                                } else if (submitted && isUserSelected && !isCorrectOpt) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Cancel,
+                                                        contentDescription = "Incorrect",
+                                                        tint = ErrorRed,
+                                                        modifier = Modifier.size(24.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -712,13 +1003,14 @@ fun GamePlayScreen(
                 if (session.hasSubmittedCurrentRound && !session.isCompleted) {
                     val wasCorrect = session.lastAnswerCorrect == true
                     InfoBannerCard(
-                        title = if (wasCorrect) "Correct Answer!" else "Learn from This Round",
+                        title = if (wasCorrect) "✓ Spot On!" else "✗ Learn from This Round",
                         body = session.lastFeedbackMessage,
                         accentColor = if (wasCorrect) SuccessGreen else ErrorRed
                     )
                     SafeActionButton(
-                        text = if (session.currentRound + 1 >= session.totalRounds) "Finish Session" else "Next Round",
+                        text = if (session.currentRound + 1 >= session.totalRounds) "Finish Session →" else "Next Round →",
                         onClick = {
+                            selectedOptionIdx = -1
                             session = BrainGameSessionManager.advanceRound(session, randomizedPractice)
                         },
                         modifier = Modifier.fillMaxWidth(),

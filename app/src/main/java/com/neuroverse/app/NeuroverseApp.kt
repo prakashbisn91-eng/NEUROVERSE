@@ -1,8 +1,14 @@
 package com.neuroverse.app
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
@@ -27,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -120,7 +128,10 @@ fun NeuroverseApp() {
         Scaffold(
             bottomBar = {
                 if (showBottomBar) {
-                    NavigationBar {
+                    NavigationBar(
+                        tonalElevation = 6.dp,
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
                         bottomTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
                             val safeNav = rememberDebouncedClick { navigateToPrimaryTab(tab.route) }
@@ -132,6 +143,7 @@ fun NeuroverseApp() {
                                     Text(
                                         text = tab.label,
                                         fontSize = 11.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -146,6 +158,7 @@ fun NeuroverseApp() {
                     val safeOpenAi = rememberDebouncedClick { isAiOverlayOpen = true }
                     FloatingActionButton(
                         onClick = safeOpenAi,
+                        shape = RoundedCornerShape(18.dp),
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
@@ -161,7 +174,11 @@ fun NeuroverseApp() {
             ) {
                 NavHost(
                     navController = navController,
-                    startDestination = NavRoutes.HOME
+                    startDestination = NavRoutes.HOME,
+                    enterTransition = { fadeIn(animationSpec = tween(220)) + slideInHorizontally(tween(220)) { it / 12 } },
+                    exitTransition = { fadeOut(animationSpec = tween(160)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(200)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(160)) + slideOutHorizontally(tween(160)) { it / 12 } }
                 ) {
                     composable(NavRoutes.HOME) {
                         HomeScreen(

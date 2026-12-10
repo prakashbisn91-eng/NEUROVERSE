@@ -701,6 +701,106 @@ object GameCatalog {
                     "Keep a calm, deliberate cadence."
                 )
             )
+        ),
+        // K. Extra Lumosity-Style Animated Arcade Games
+        BrainGameDefinition(
+            id = "arcade_train_switch",
+            title = "Train Switch Express",
+            subtitle = "60fps animated tracks: flip switches to route colored trains",
+            category = CognitiveCategory.ATTENTION_CONCENTRATION,
+            mechanic = BrainGameMechanic.ATTENTION_SWITCH,
+            tutorial = GameTutorial(
+                introduction = "Train Switch Express is a real-time animated multitasking game inspired by classic track-switching brain trainers.",
+                objective = "Guide every colored train into its matching colored station by flipping track junctions in real time.",
+                rules = listOf(
+                    "Trains enter from the left tunnel and follow the lit cyan track.",
+                    "Tap any glowing junction on the track or use the MAIN / UPPER / LOWER switch buttons.",
+                    "Higher levels spawn faster trains and test split-second switching."
+                ),
+                howToPlay = listOf(
+                    "Watch the incoming train's color as it leaves the tunnel.",
+                    "Flip the MAIN switch (Top vs Low) before the train reaches the first junction.",
+                    "Flip UPPER (Red/Blue) or LOWER (Green/Gold) before the second junction."
+                ),
+                controls = "Tap glowing track junctions directly or tap the MAIN, UPPER, and LOWER buttons.",
+                demonstrationPrompt = "A BLUE train leaves the tunnel.",
+                demonstrationAnswer = "Set MAIN = TOP, UPPER = BLUE",
+                demonstrationExplanation = "Top branch leads to Red/Blue; setting UPPER down routes the train cleanly into the Blue station.",
+                guidedPracticePrompt = "Where should MAIN and LOWER be set for a GOLD train?",
+                guidedPracticeOptions = listOf("MAIN = LOW, LOWER = GOLD", "MAIN = TOP, UPPER = RED", "MAIN = LOW, LOWER = GREEN", "MAIN = TOP, UPPER = BLUE"),
+                guidedPracticeCorrectIndex = 0,
+                mistakeExplanation = "Always flip the junction BEFORE the train passes the glowing node.",
+                tipsAndStrategies = listOf(
+                    "Look ahead at the next train while the current train finishes its final segment.",
+                    "Use the thumb buttons at the bottom for ultra-fast switching."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_speed_cards",
+            title = "Speed Card Match",
+            subtitle = "3D animated card-flip reflex game with fire combo streaks",
+            category = CognitiveCategory.PROCESSING_SPEED,
+            mechanic = BrainGameMechanic.RAPID_SYMBOL_MATCH,
+            tutorial = GameTutorial(
+                introduction = "Speed Card Match trains rapid visual processing and short-term symbol recall.",
+                objective = "Decide as fast as possible whether the current 3D card matches the card shown immediately before it.",
+                rules = listOf(
+                    "Memorize the very first card shown on screen.",
+                    "For every new card that flips in, tap MATCH if identical or NO MATCH if different.",
+                    "Consecutive correct hits build a fire combo multiplier."
+                ),
+                howToPlay = listOf(
+                    "Lock onto the symbol and color of the first card.",
+                    "As soon as the next card flips, compare it to the previous card.",
+                    "Tap MATCH or NO MATCH quickly."
+                ),
+                controls = "Tap the green MATCH button or red NO MATCH button.",
+                demonstrationPrompt = "Previous card: ★ STAR -> New card: ★ STAR",
+                demonstrationAnswer = "MATCH",
+                demonstrationExplanation = "Both cards show the exact same ★ STAR symbol.",
+                guidedPracticePrompt = "Previous card: ◆ DIAMOND -> New card: ▲ PRISM",
+                guidedPracticeOptions = listOf("MATCH", "NO MATCH"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Always compare against the immediately preceding card, not two cards ago.",
+                tipsAndStrategies = listOf(
+                    "Say the card's shape name silently ('Star', 'Orb', 'Hex') to lock it in.",
+                    "Keep a smooth rhythm to maintain your combo streak."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_bubble_math",
+            title = "Bubble Math Rush",
+            subtitle = "Pop falling neon math orbs before they splash into the water",
+            category = CognitiveCategory.MATHEMATICAL_REASONING,
+            mechanic = BrainGameMechanic.MENTAL_ARITHMETIC,
+            tutorial = GameTutorial(
+                introduction = "Bubble Math Rush combines mental arithmetic with live arcade reflex pressure.",
+                objective = "Solve the equation inside the falling neon orb and tap the matching answer bubble before it hits the water.",
+                rules = listOf(
+                    "Each wave drops a glowing equation orb toward the water line.",
+                    "Faster pops award higher speed bonuses and grow your streak.",
+                    "Higher levels introduce multiplication and faster drop speeds."
+                ),
+                howToPlay = listOf(
+                    "Read the equation as soon as the orb appears at the top.",
+                    "Compute the result mentally.",
+                    "Tap the matching answer bubble below."
+                ),
+                controls = "Tap one of the four neon answer bubbles.",
+                demonstrationPrompt = "Falling orb: 14 + 9",
+                demonstrationAnswer = "23",
+                demonstrationExplanation = "14 + 9 = 23; tapping 23 pops the orb immediately.",
+                guidedPracticePrompt = "Falling orb: 7 × 6",
+                guidedPracticeOptions = listOf("36", "42", "48", "54"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Double-check the operator (+, −, ×) before tapping.",
+                tipsAndStrategies = listOf(
+                    "Check the last digit (units digit) to spot the right bubble fast.",
+                    "Stay calm—speed bonus rewards accuracy plus steady pace."
+                )
+            )
         )
     )
 

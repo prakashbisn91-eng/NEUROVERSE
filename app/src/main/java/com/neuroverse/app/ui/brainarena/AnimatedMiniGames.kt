@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -85,7 +86,7 @@ private data class ActiveTrain(
     val id: Int,
     val targetStationId: Int,
     val color: Color,
-    val progress: Float, // 0f (tunnel) -> 1f (station)
+    val progress: Float,
     val lockedUpperAtJ0: Boolean? = null,
     val lockedUpperAtJ1: Boolean? = null
 )
@@ -119,7 +120,6 @@ fun TrainSwitchAnimatedGame(
     val trainSpeedPerSec = remember(level) { (0.24f + (level.coerceAtMost(300) * 0.00045f)).coerceIn(0.24f, 0.38f) }
     val spawnIntervalMs = remember(level) { (3000L - (level.coerceAtMost(300) * 3L)).coerceAtLeast(1900L) }
 
-    // 3 Track Junction Switches: true = UP branch, false = DOWN branch
     var switchMainUp by remember { mutableStateOf(true) }
     var switchTopUp by remember { mutableStateOf(true) }
     var switchBottomUp by remember { mutableStateOf(true) }
@@ -140,7 +140,6 @@ fun TrainSwitchAnimatedGame(
     var lastSpawnMs by remember { mutableLongStateOf(0L) }
     var pulsePhase by remember { mutableFloatStateOf(0f) }
 
-    // 60fps smooth game simulation loop
     LaunchedEffect(isPaused, finished) {
         if (finished) return@LaunchedEffect
         var lastTickMs = System.currentTimeMillis()
@@ -154,7 +153,6 @@ fun TrainSwitchAnimatedGame(
 
             pulsePhase = (pulsePhase + dt * 3.5f) % 6.28318f
 
-            // Spawn trains cleanly
             if (spawnedCount < totalTrains && (lastSpawnMs == 0L || now - lastSpawnMs >= spawnIntervalMs)) {
                 val target = stations[Random.nextInt(stations.size)]
                 activeTrains.add(
@@ -169,13 +167,11 @@ fun TrainSwitchAnimatedGame(
                 lastSpawnMs = now
             }
 
-            // Advance active trains along track segments
             val toRemove = mutableListOf<ActiveTrain>()
             for (i in activeTrains.indices) {
                 val t = activeTrains[i]
                 val nextProgress = t.progress + trainSpeedPerSec * dt
 
-                // Lock switch decisions when passing junctions (0.35f and 0.68f)
                 val lockedJ0 = t.lockedUpperAtJ0 ?: if (nextProgress >= 0.35f) switchMainUp else null
                 val lockedJ1 = t.lockedUpperAtJ1 ?: if (nextProgress >= 0.68f) {
                     if (lockedJ0 == true) switchTopUp else switchBottomUp
@@ -206,7 +202,6 @@ fun TrainSwitchAnimatedGame(
                     }
                     onLiveScoreChanged(score, resolvedCount, totalTrains)
 
-                    // Spawn spark burst particles at station
                     val sy = stations[arrivedStation].yNorm
                     val burstColor = if (isHit) Color(0xFF34D399) else Color(0xFFF87171)
                     repeat(14) { idx ->
@@ -235,7 +230,6 @@ fun TrainSwitchAnimatedGame(
                 activeTrains.removeAll(toRemove)
             }
 
-            // Update spark particles
             val deadParticles = mutableListOf<SparkParticle>()
             for (i in particles.indices) {
                 val p = particles[i]
@@ -266,7 +260,6 @@ fun TrainSwitchAnimatedGame(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Live Arcade Status Header
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = Color(0xFF0F172A),
@@ -325,7 +318,6 @@ fun TrainSwitchAnimatedGame(
             }
         }
 
-        // Interactive 60FPS Railway Canvas
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -361,7 +353,6 @@ fun TrainSwitchAnimatedGame(
                 val w = size.width
                 val h = size.height
 
-                // Subtle starry grid backdrop
                 drawRect(
                     brush = Brush.verticalGradient(
                         listOf(Color(0xFF0F172A), Color(0xFF090D16))
@@ -397,7 +388,6 @@ fun TrainSwitchAnimatedGame(
                     )
                 }
 
-                // Base rails
                 drawRail(pStart, pJ0, true)
                 drawRail(pJ0, pJ1, switchMainUp)
                 drawRail(pJ0, pJ2, !switchMainUp)
@@ -406,7 +396,6 @@ fun TrainSwitchAnimatedGame(
                 drawRail(pJ2, pS2, !switchMainUp && switchBottomUp)
                 drawRail(pJ2, pS3, !switchMainUp && !switchBottomUp)
 
-                // Tunnel entrance on the left
                 drawRoundRect(
                     color = Color(0xFF1E293B),
                     topLeft = Offset(w * 0.01f, h * 0.41f),
@@ -421,47 +410,23 @@ fun TrainSwitchAnimatedGame(
                     style = Stroke(width = 3f)
                 )
 
-                // Colored Stations on the right
                 stations.forEach { st ->
                     val center = Offset(w * 0.92f, h * st.yNorm)
-                    drawCircle(
-                        color = st.color.copy(alpha = 0.24f),
-                        radius = 28f,
-                        center = center
-                    )
+                    drawCircle(color = st.color.copy(alpha = 0.24f), radius = 28f, center = center)
                     drawRoundRect(
                         color = st.color,
                         topLeft = Offset(center.x - 20f, center.y - 18f),
                         size = Size(40f, 36f),
                         cornerRadius = CornerRadius(10f, 10f)
                     )
-                    drawCircle(
-                        color = Color.White,
-                        radius = 6f,
-                        center = center
-                    )
+                    drawCircle(color = Color.White, radius = 6f, center = center)
                 }
 
-                // Glowing Interactive Switch Junctions
                 val pulseRadius = 22f + sin(pulsePhase) * 3.5f
                 fun drawJunction(pos: Offset, isUp: Boolean, accent: Color) {
-                    drawCircle(
-                        color = accent.copy(alpha = 0.22f),
-                        radius = pulseRadius,
-                        center = pos
-                    )
-                    drawCircle(
-                        color = Color(0xFF1E293B),
-                        radius = 16f,
-                        center = pos
-                    )
-                    drawCircle(
-                        color = accent,
-                        radius = 16f,
-                        center = pos,
-                        style = Stroke(width = 4f)
-                    )
-                    // Direction arrow inside switch
+                    drawCircle(color = accent.copy(alpha = 0.22f), radius = pulseRadius, center = pos)
+                    drawCircle(color = Color(0xFF1E293B), radius = 16f, center = pos)
+                    drawCircle(color = accent, radius = 16f, center = pos, style = Stroke(width = 4f))
                     val tip = Offset(pos.x + 7f, pos.y + if (isUp) -6f else 6f)
                     drawLine(
                         color = Color.White,
@@ -476,7 +441,6 @@ fun TrainSwitchAnimatedGame(
                 drawJunction(pJ1, switchTopUp, Color(0xFFA855F7))
                 drawJunction(pJ2, switchBottomUp, Color(0xFF14B8A6))
 
-                // Moving Animated Trains
                 activeTrains.forEach { tr ->
                     val pos = computeTrainOffset(
                         progress = tr.progress,
@@ -491,34 +455,22 @@ fun TrainSwitchAnimatedGame(
                         j0Up = tr.lockedUpperAtJ0 ?: switchMainUp,
                         j1Up = tr.lockedUpperAtJ1 ?: if (tr.lockedUpperAtJ0 ?: switchMainUp) switchTopUp else switchBottomUp
                     )
-                    // Glow halo
-                    drawCircle(
-                        color = tr.color.copy(alpha = 0.35f),
-                        radius = 22f,
-                        center = pos
-                    )
-                    // Train body
+                    drawCircle(color = tr.color.copy(alpha = 0.35f), radius = 22f, center = pos)
                     drawRoundRect(
                         color = tr.color,
                         topLeft = Offset(pos.x - 16f, pos.y - 11f),
                         size = Size(32f, 22f),
                         cornerRadius = CornerRadius(8f, 8f)
                     )
-                    // White roof stripe + headlight
                     drawRoundRect(
                         color = Color.White.copy(alpha = 0.85f),
                         topLeft = Offset(pos.x - 9f, pos.y - 4f),
                         size = Size(14f, 8f),
                         cornerRadius = CornerRadius(4f, 4f)
                     )
-                    drawCircle(
-                        color = Color(0xFFFEF08A),
-                        radius = 4f,
-                        center = Offset(pos.x + 13f, pos.y)
-                    )
+                    drawCircle(color = Color(0xFFFEF08A), radius = 4f, center = Offset(pos.x + 13f, pos.y))
                 }
 
-                // Celebration / Crash Spark Particles
                 particles.forEach { pt ->
                     drawCircle(
                         color = pt.color.copy(alpha = pt.life.coerceIn(0f, 1f)),
@@ -529,7 +481,6 @@ fun TrainSwitchAnimatedGame(
             }
         }
 
-        // Tactile Mobile Quick-Switch Buttons (easy thumb control!)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -623,19 +574,9 @@ private fun SwitchControlButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = title,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = accent
-            )
+            Text(text = title, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = accent)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = directionLabel,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Text(text = directionLabel, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -714,7 +655,6 @@ fun SpeedCardMatchAnimatedGame(
         flipToggle = !flipToggle
     }
 
-    // Auto-advance from the initial memorize card
     LaunchedEffect(isIntroCard, isPaused) {
         if (isIntroCard && !isPaused) {
             delay(1700L)
@@ -741,7 +681,6 @@ fun SpeedCardMatchAnimatedGame(
         onLiveScoreChanged(score, cardIndex, totalCards)
     }
 
-    // Brief feedback pulse before dealing next card
     LaunchedEffect(isInputLocked) {
         if (isInputLocked) {
             delay(260L)
@@ -760,7 +699,6 @@ fun SpeedCardMatchAnimatedGame(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Progress + Combo Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -797,7 +735,6 @@ fun SpeedCardMatchAnimatedGame(
             color = Color(0xFF6366F1)
         )
 
-        // 3D Animated Playing Card
         Box(
             modifier = Modifier
                 .size(width = 230.dp, height = 270.dp)
@@ -861,7 +798,6 @@ fun SpeedCardMatchAnimatedGame(
             }
         }
 
-        // Fast NO / YES Action Buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -899,5 +835,278 @@ fun SpeedCardMatchAnimatedGame(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+// ============================================================================
+// 3. BUBBLE MATH RUSH (Lumosity "Raindrops" Style Animated Equation Arcade)
+// ============================================================================
+
+private data class MathWave(
+    val expression: String,
+    val answer: Int,
+    val choices: List<Int>
+)
+
+private fun generateMathWave(level: Int): MathWave {
+    val maxVal = (12 + (level / 15)).coerceIn(12, 45)
+    val a = Random.nextInt(3, maxVal)
+    val b = Random.nextInt(2, (maxVal / 2).coerceAtLeast(6))
+    val op = when {
+        level < 40 -> Random.nextInt(2)
+        else -> Random.nextInt(3)
+    }
+    val (expr, ans) = when (op) {
+        0 -> "$a + $b" to (a + b)
+        1 -> {
+            val big = maxOf(a, b)
+            val small = minOf(a, b)
+            "$big − $small" to (big - small)
+        }
+        else -> {
+            val m1 = Random.nextInt(2, 12)
+            val m2 = Random.nextInt(2, 9)
+            "$m1 × $m2" to (m1 * m2)
+        }
+    }
+    val distractors = mutableSetOf<Int>()
+    while (distractors.size < 3) {
+        val delta = listOf(-4, -3, -2, -1, 1, 2, 3, 4, 5, 10).random()
+        val cand = (ans + delta).coerceAtLeast(1)
+        if (cand != ans) distractors.add(cand)
+    }
+    return MathWave(expr, ans, (distractors.toList() + ans).shuffled())
+}
+
+@Composable
+fun BubbleMathAnimatedGame(
+    level: Int,
+    isPaused: Boolean,
+    onLiveScoreChanged: (score: Int, completed: Int, total: Int) -> Unit,
+    onGameComplete: (score: Int, correctCount: Int, totalWaves: Int, elapsedMs: Long) -> Unit
+) {
+    val totalWaves = remember(level) { (8 + (level / 80)).coerceIn(8, 12) }
+    val fallSpeed = remember(level) { (0.14f + (level.coerceAtMost(300) * 0.0003f)).coerceIn(0.14f, 0.25f) }
+
+    var waveIndex by remember { mutableIntStateOf(0) }
+    var currentWave by remember { mutableStateOf(generateMathWave(level)) }
+    var dropProgress by remember { mutableFloatStateOf(0.08f) }
+    var score by remember { mutableIntStateOf(0) }
+    var correctCount by remember { mutableIntStateOf(0) }
+    var streak by remember { mutableIntStateOf(0) }
+    var feedback by remember { mutableStateOf("Pop the right answer before the neon orb hits the water!") }
+    var feedbackColor by remember { mutableStateOf(Color(0xFF38BDF8)) }
+    var finished by remember { mutableStateOf(false) }
+    val startMs = remember { System.currentTimeMillis() }
+
+    fun advanceWave(wasCorrect: Boolean, timedOut: Boolean = false) {
+        if (finished) return
+        waveIndex += 1
+        if (wasCorrect) {
+            correctCount += 1
+            streak += 1
+            val speedBonus = ((1f - dropProgress) * 60f).toInt().coerceAtLeast(10)
+            val pts = 90 + speedBonus + (streak * 15)
+            score += pts
+            feedback = "POP! +$pts pts (Streak x$streak)"
+            feedbackColor = Color(0xFF10B981)
+        } else {
+            streak = 0
+            feedback = if (timedOut) "Splash! Answer was ${currentWave.answer}" else "Oops! Answer was ${currentWave.answer}"
+            feedbackColor = Color(0xFFEF4444)
+        }
+        onLiveScoreChanged(score, waveIndex, totalWaves)
+
+        if (waveIndex >= totalWaves) {
+            finished = true
+            onGameComplete(score, correctCount, totalWaves, System.currentTimeMillis() - startMs)
+        } else {
+            currentWave = generateMathWave(level)
+            dropProgress = 0.08f
+        }
+    }
+
+    LaunchedEffect(isPaused, finished, waveIndex) {
+        if (finished) return@LaunchedEffect
+        var lastTick = System.currentTimeMillis()
+        while (!finished) {
+            delay(16L)
+            val now = System.currentTimeMillis()
+            val dt = ((now - lastTick).coerceIn(1L, 60L)) / 1000f
+            lastTick = now
+            if (isPaused) continue
+
+            dropProgress += fallSpeed * dt
+            if (dropProgress >= 0.88f) {
+                advanceWave(wasCorrect = false, timedOut = true)
+                break
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, feedbackColor.copy(alpha = 0.55f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Bolt, contentDescription = null, tint = feedbackColor, modifier = Modifier.size(18.dp))
+                    Text(feedback, color = Color.White, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                }
+                if (streak >= 2) {
+                    Surface(shape = RoundedCornerShape(999.dp), color = Color(0xFFF59E0B).copy(alpha = 0.22f)) {
+                        Text(
+                            text = "🔥 x$streak",
+                            color = Color(0xFFFDE68A),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Animated Falling Equation Orb Stage
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(250.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1120)),
+            border = BorderStroke(1.5.dp, Color(0xFF334155))
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color(0xFF0F172A), Color(0xFF1E1B4B), Color(0xFF0C4A6E))
+                        )
+                    )
+                    // Danger water zone at bottom
+                    drawRect(
+                        color = Color(0xFF06B6D4).copy(alpha = 0.26f),
+                        topLeft = Offset(0f, h * 0.84f),
+                        size = Size(w, h * 0.16f)
+                    )
+                    drawLine(
+                        color = Color(0xFF38BDF8),
+                        start = Offset(0f, h * 0.84f),
+                        end = Offset(w, h * 0.84f),
+                        strokeWidth = 3f
+                    )
+                    // Falling neon bubble glow
+                    val orbY = h * dropProgress.coerceIn(0.12f, 0.82f)
+                    drawCircle(
+                        color = Color(0xFF38BDF8).copy(alpha = 0.28f),
+                        radius = 66f,
+                        center = Offset(w * 0.5f, orbY)
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xFF4F46E5), Color(0xFF0284C7)),
+                            center = Offset(w * 0.5f, orbY),
+                            radius = 52f
+                        ),
+                        radius = 52f,
+                        center = Offset(w * 0.5f, orbY)
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.5f),
+                        radius = 52f,
+                        center = Offset(w * 0.5f, orbY),
+                        style = Stroke(width = 3f)
+                    )
+                }
+
+                // Crisp Equation text overlaid cleanly at the falling orb height
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = (dropProgress.coerceIn(0.08f, 0.72f) * 205f).dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Text(
+                        text = currentWave.expression,
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+
+        // 2x2 Neon Answer Bubble Buttons
+        val choices = currentWave.choices
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                choices.take(2).forEach { choice ->
+                    BubbleAnswerButton(
+                        value = choice,
+                        onClick = { advanceWave(choice == currentWave.answer) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                choices.drop(2).forEach { choice ->
+                    BubbleAnswerButton(
+                        value = choice,
+                        onClick = { advanceWave(choice == currentWave.answer) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = "Wave ${waveIndex + 1} / $totalWaves  •  Score: $score",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun BubbleAnswerButton(
+    value: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(60.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF4F46E5).copy(alpha = 0.14f),
+        border = BorderStroke(1.5.dp, Color(0xFF6366F1))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = value.toString(),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
