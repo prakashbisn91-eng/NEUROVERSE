@@ -121,6 +121,38 @@ fun HomeScreen(
             gradient = listOf(Color(0xFF0C4A6E), Color(0xFF0284C7), Color(0xFF10B981))
         ),
         FeaturedArcadeGame(
+            gameId = "arcade_card_pairs",
+            title = "Flip Pair Memory",
+            tag = "3D CARD PAIRS",
+            subtitle = "Flip cosmic 3D cards & match every pair",
+            icon = Icons.Default.Style,
+            gradient = listOf(Color(0xFF312E81), Color(0xFF7C3AED), Color(0xFFEC4899))
+        ),
+        FeaturedArcadeGame(
+            gameId = "arcade_lost_migration",
+            title = "Sky Flock Focus",
+            tag = "FLYING BIRDS",
+            subtitle = "Track only the golden center bird's direction",
+            icon = Icons.Default.Bolt,
+            gradient = listOf(Color(0xFF0F172A), Color(0xFF1D4ED8), Color(0xFF38BDF8))
+        ),
+        FeaturedArcadeGame(
+            gameId = "arcade_color_match",
+            title = "Color Surge Reflex",
+            tag = "DUAL STROOP",
+            subtitle = "Match left word meaning with right ink color",
+            icon = Icons.Default.Psychology,
+            gradient = listOf(Color(0xFF991B1B), Color(0xFFEA580C), Color(0xFFEAB308))
+        ),
+        FeaturedArcadeGame(
+            gameId = "arcade_number_orbit",
+            title = "Orbit Number Tap",
+            tag = "FLOATING ORBS",
+            subtitle = "Pop floating numbered orbs in order 1 → 12",
+            icon = Icons.Default.BubbleChart,
+            gradient = listOf(Color(0xFF065F46), Color(0xFF0891B2), Color(0xFF4F46E5))
+        ),
+        FeaturedArcadeGame(
             gameId = "wm_visual_grid",
             title = "Memory Matrix",
             tag = "3D TILE GRID",
@@ -193,7 +225,7 @@ fun HomeScreen(
                             color = Color.White.copy(alpha = 0.16f)
                         ) {
                             Text(
-                                text = "✦ NEUROVERSE PRO v2.0",
+                                text = "✦ NEUROVERSE ARCADE v2.2",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFFE0F2FE),
                                 fontWeight = FontWeight.Bold,
@@ -224,7 +256,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "23 Brain Games • Animated Arcade • 180-Day English",
+                        text = "27 Brain Games • 8 Animated Arcades • 180-Day English",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.86f)
                     )
@@ -288,7 +320,7 @@ fun HomeScreen(
 
         // Featured Lumosity-Style Animated Games Carousel (1-Tap Launch!)
         item {
-            SectionHeaderRow(title = "Animated Brain Arcade", badgeText = "✨ 4 Flagship Games")
+            SectionHeaderRow(title = "Animated Brain Arcade", badgeText = "✨ 8 Animated Games")
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -412,7 +444,7 @@ fun HomeScreen(
                         Text("Brain Arena", style = MaterialTheme.typography.titleMedium, color = BrainPrimary, fontWeight = FontWeight.ExtraBold)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "23 games • 10 skills • 1,000 levels each",
+                            "27 games • 10 skills • 1,000 levels each",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

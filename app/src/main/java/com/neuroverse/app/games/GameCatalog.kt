@@ -801,6 +801,138 @@ object GameCatalog {
                     "Stay calm—speed bonus rewards accuracy plus steady pace."
                 )
             )
+        ),
+        BrainGameDefinition(
+            id = "arcade_card_pairs",
+            title = "Flip Pair Memory",
+            subtitle = "3D card-flip concentration grid: uncover matching cosmic pairs",
+            category = CognitiveCategory.WORKING_MEMORY,
+            mechanic = BrainGameMechanic.VISUAL_GRID_MEMORY,
+            tutorial = GameTutorial(
+                introduction = "Flip Pair Memory trains visual-spatial working memory through 3D card matching.",
+                objective = "Flip two cosmic cards at a time and match every symbol pair in as few moves as possible.",
+                rules = listOf(
+                    "Tap any face-down card to flip it in 3D.",
+                    "If two flipped cards match, they lock face-up and extend your streak.",
+                    "Higher levels expand the board from 12 cards to 16 cards."
+                ),
+                howToPlay = listOf(
+                    "Start by exploring adjacent rows to map symbols.",
+                    "Remember the position of every symbol you uncover.",
+                    "Chain consecutive matches for bonus streak points."
+                ),
+                controls = "Tap any cosmic card tile to flip it.",
+                demonstrationPrompt = "Top-left shows ★ and bottom-right shows ★.",
+                demonstrationAnswer = "Tap both to lock the ★ pair!",
+                demonstrationExplanation = "Matching symbols lock face-up with a green glow and boost your streak.",
+                guidedPracticePrompt = "What happens when two flipped cards do NOT match?",
+                guidedPracticeOptions = listOf("They flip back face-down", "Game ends immediately", "Board resets completely", "Cards disappear"),
+                guidedPracticeCorrectIndex = 0,
+                mistakeExplanation = "Mismatched cards flip back face-down after a brief pause so you can memorize their positions.",
+                tipsAndStrategies = listOf(
+                    "Say the symbol and position mentally (e.g., 'Star top-left').",
+                    "Clear corners first to keep the remaining grid easy to track."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_lost_migration",
+            title = "Sky Flock Focus",
+            subtitle = "Animated flying birds: track only the golden center bird's direction",
+            category = CognitiveCategory.ATTENTION_CONCENTRATION,
+            mechanic = BrainGameMechanic.ATTENTION_SWITCH,
+            tutorial = GameTutorial(
+                introduction = "Sky Flock Focus trains selective attention against visual distractors (inspired by Lost in Migration).",
+                objective = "Ignore the outer blue birds and tap the arrow matching the GOLDEN center bird.",
+                rules = listOf(
+                    "Five animated birds appear in a cross formation.",
+                    "Outer blue birds often point in a conflicting direction to trick your eye.",
+                    "Only the golden center bird determines the correct arrow."
+                ),
+                howToPlay = listOf(
+                    "Lock your eyes onto the golden bird in the center of the flock.",
+                    "Tap UP, DOWN, LEFT, or RIGHT on the directional pad.",
+                    "Keep consecutive hits going for fire streak bonuses."
+                ),
+                controls = "Tap the ▲, ▼, ◀, or ▶ directional pad buttons.",
+                demonstrationPrompt = "Outer birds point LEFT, golden center bird points UP.",
+                demonstrationAnswer = "Tap ▲ (UP)",
+                demonstrationExplanation = "Always follow the golden center bird and ignore the surrounding flock.",
+                guidedPracticePrompt = "Which bird's direction matters in Sky Flock Focus?",
+                guidedPracticeOptions = listOf("The golden center bird", "The top blue bird", "The leftmost bird", "Any bird"),
+                guidedPracticeCorrectIndex = 0,
+                mistakeExplanation = "Peripheral motion pulls your eyes toward the outer birds; focus strictly on the golden glow.",
+                tipsAndStrategies = listOf(
+                    "Soften your focus slightly so the golden color stands out instantly.",
+                    "Maintain a steady tapping rhythm rather than rushing blindly."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_color_match",
+            title = "Color Surge Reflex",
+            subtitle = "Dual-card Stroop arcade: match left word meaning with right ink color",
+            category = CognitiveCategory.PLANNING_EXECUTIVE,
+            mechanic = BrainGameMechanic.STROOP_IMPULSE_CONTROL,
+            tutorial = GameTutorial(
+                introduction = "Color Surge Reflex sharpens inhibitory control under rapid visual conflict.",
+                objective = "Check if the MEANING on the left card matches the INK COLOR on the right card.",
+                rules = listOf(
+                    "Read the word on the LEFT card (Meaning).",
+                    "Look ONLY at the ink color (not the text) on the RIGHT card.",
+                    "Tap MATCH if they are the same color, or NO MATCH if different."
+                ),
+                howToPlay = listOf(
+                    "Read left card first (e.g., BLUE).",
+                    "Check right card's color tone (e.g., word 'RED' printed in BLUE ink).",
+                    "Tap MATCH because BLUE meaning == BLUE ink!"
+                ),
+                controls = "Tap green MATCH or red NO MATCH.",
+                demonstrationPrompt = "Left: 'GREEN' | Right: 'RED' in GREEN ink",
+                demonstrationAnswer = "MATCH",
+                demonstrationExplanation = "Left meaning is GREEN and right ink color is GREEN, so they match.",
+                guidedPracticePrompt = "Left: 'RED' | Right: 'RED' printed in BLUE ink. Match or No Match?",
+                guidedPracticeOptions = listOf("MATCH", "NO MATCH"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Don't read the word on the right card—check only its visual ink color!",
+                tipsAndStrategies = listOf(
+                    "Glance at the right card's color glow without reading its letters.",
+                    "Pause a split second if both cards show the same word in different ink."
+                )
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_number_orbit",
+            title = "Orbit Number Tap",
+            subtitle = "Floating neon orbs: tap numbers in ascending order 1 → 2 → 3 fast",
+            category = CognitiveCategory.PROCESSING_SPEED,
+            mechanic = BrainGameMechanic.VISUAL_SEARCH_GRID,
+            tutorial = GameTutorial(
+                introduction = "Orbit Number Tap boosts visual scanning speed and sequential tracking.",
+                objective = "Tap the gently floating neon orbs in exact ascending order from 1 up to the final number.",
+                rules = listOf(
+                    "Orbs float smoothly across the starry space canvas.",
+                    "You must tap 1, then 2, then 3, and so on without skipping.",
+                    "Higher levels spawn more floating orbs across the screen."
+                ),
+                howToPlay = listOf(
+                    "Locate 1 and 2 together before your first tap.",
+                    "While tapping the current orb, scan ahead for the next number.",
+                    "Pop every orb cleanly to maximize your score."
+                ),
+                controls = "Tap directly on the floating numbered orbs.",
+                demonstrationPrompt = "Orbs visible: 3, 1, 4, 2",
+                demonstrationAnswer = "Tap 1 → 2 → 3 → 4",
+                demonstrationExplanation = "Ascending order pops each orb cleanly with full points.",
+                guidedPracticePrompt = "After popping orb 4, which orb must you tap next?",
+                guidedPracticeOptions = listOf("3", "5", "6", "1"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "Tapping out of order deducts points; check the NEXT badge at the top if you lose track.",
+                tipsAndStrategies = listOf(
+                    "Use peripheral vision to spot the next 2 numbers ahead.",
+                    "Keep your eyes near the center of the board to reduce eye travel."
+                )
+            )
         )
     )
 

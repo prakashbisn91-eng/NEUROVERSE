@@ -135,7 +135,12 @@ fun GamePlayScreen(
     val isTrainArcade = game.id == "arcade_train_switch"
     val isSpeedCardArcade = game.id == "arcade_speed_cards"
     val isBubbleMathArcade = game.id == "arcade_bubble_math"
-    val isDedicatedArcade = isTrainArcade || isSpeedCardArcade || isBubbleMathArcade
+    val isCardPairsArcade = game.id == "arcade_card_pairs"
+    val isSkyFlockArcade = game.id == "arcade_lost_migration"
+    val isColorSurgeArcade = game.id == "arcade_color_match"
+    val isOrbitTapArcade = game.id == "arcade_number_orbit"
+    val isDedicatedArcade = isTrainArcade || isSpeedCardArcade || isBubbleMathArcade ||
+        isCardPairsArcade || isSkyFlockArcade || isColorSurgeArcade || isOrbitTapArcade
 
     var session by remember(gameId, level, playMode) {
         mutableStateOf(BrainGameSessionManager.startSession(game, level, playMode, randomizedPractice))
@@ -526,6 +531,94 @@ fun GamePlayScreen(
             } else if (isBubbleMathArcade) {
                 androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
                     BubbleMathAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isCardPairsArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    CardPairFlipAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isSkyFlockArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    SkyFlockAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isColorSurgeArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    ColorSurgeAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isOrbitTapArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    OrbitNumberTapAnimatedGame(
                         level = session.level,
                         isPaused = effectivelyPaused,
                         onLiveScoreChanged = { sc, done, tot ->

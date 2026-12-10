@@ -144,6 +144,10 @@ fun BrainArenaScreen(
                 game.id == "arcade_train_switch" -> "🚂 TRAIN ARCADE"
                 game.id == "arcade_speed_cards" -> "🃏 3D CARDS"
                 game.id == "arcade_bubble_math" -> "🫧 BUBBLE MATH"
+                game.id == "arcade_card_pairs" -> "🃏 FLIP PAIRS"
+                game.id == "arcade_lost_migration" -> "🦅 SKY FLOCK"
+                game.id == "arcade_color_match" -> "🚦 COLOR SURGE"
+                game.id == "arcade_number_orbit" -> "🔢 ORBIT TAP"
                 game.mechanic == BrainGameMechanic.VISUAL_GRID_MEMORY -> "✨ 3D MATRIX"
                 else -> null
             }
