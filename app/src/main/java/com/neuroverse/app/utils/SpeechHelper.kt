@@ -8,6 +8,9 @@ class SpeechHelper(context: Context) {
     private var tts: TextToSpeech? = null
     private var ready = false
 
+    @Volatile
+    var enabled: Boolean = true
+
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -18,7 +21,7 @@ class SpeechHelper(context: Context) {
     }
 
     fun speak(text: String, rate: Float = 1.0f, accentLocale: Locale = Locale.US) {
-        if (!ready || text.isBlank()) return
+        if (!enabled || !ready || text.isBlank()) return
         tts?.language = accentLocale
         tts?.setSpeechRate(rate.coerceIn(0.5f, 1.5f))
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nv_tts_${System.currentTimeMillis()}")

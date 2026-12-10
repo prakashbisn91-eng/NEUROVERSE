@@ -37,6 +37,59 @@ object NeuroAiService {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /**
+     * Auto-cleans pasted URLs (including accidental markdown links like [url](https://...) or missing https://).
+     */
+    fun sanitizeBackendUrl(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isBlank()) return ""
+        // Extract first https:// URL if pasted inside markdown or extra text
+        val regex = Regex("https://[^\\s)\\]\"'<>]+", RegexOption.IGNORE_CASE)
+        val matched = regex.find(trimmed)?.value
+        if (matched != null) {
+            return matched.trimEnd('/')
+        }
+        // If user typed domain like neuroverse.onrender.com without https://
+        if (!trimmed.contains(" ") && trimmed.contains(".") && !trimmed.startsWith("http://")) {
+            return "https://${trimmed.trimEnd('/')}"
+        }
+        return trimmed.trimEnd('/')
+    }
+
+    /**
+     * Pings /health on the configured backend server to verify live online connectivity.
+     */
+    suspend fun testBackendConnection(rawUrl: String, authToken: String = ""): Pair<Boolean, String> =
+        withContext(Dispatchers.IO) {
+            val clean = sanitizeBackendUrl(rawUrl)
+            if (!clean.startsWith("https://")) {
+                return@withContext false to "Please enter a valid HTTPS URL (e.g., https://neuroverse-xyz.onrender.com)"
+            }
+            val base = clean.removeSuffix("/api/neuro-ai").trimEnd('/')
+            val healthUrl = "$base/health"
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(healthUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12_000
+                    readTimeout = 15_000
+                    if (authToken.isNotBlank()) {
+                        setRequestProperty("Authorization", "Bearer ${authToken.trim()}")
+                    }
+                }
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    true to "Connected Online! Cloud Gemini AI is ready."
+                } else {
+                    false to "Server responded with HTTP $code. Check your Render deployment."
+                }
+            } catch (e: Exception) {
+                false to "Could not reach server (${e.javaClass.simpleName}). If Render free tier was sleeping, wait 15s and tap Test again."
+            } finally {
+                conn?.disconnect()
+            }
+        }
+
     suspend fun ask(
         userPrompt: String,
         mode: AiAssistanceMode,
@@ -45,10 +98,11 @@ object NeuroAiService {
         authToken: String = ""
     ): NeuroAiResponse {
         val cleaned = userPrompt.trim()
+        val cleanUrl = sanitizeBackendUrl(backendUrl)
         if (cleaned.isBlank()) {
             return NeuroAiResponse(
                 text = "Type a question, ask for a hint, or ask me to explain a grammar rule or game strategy.",
-                isDemoMode = backendUrl.isBlank()
+                isDemoMode = !cleanUrl.startsWith("https://")
             )
         }
 
@@ -56,7 +110,7 @@ object NeuroAiService {
         if (mode == AiAssistanceMode.CHALLENGE && screenContext.isChallengeRunning) {
             return NeuroAiResponse(
                 text = "Challenge Mode is active. Neuro AI assistance is paused during live challenges so your score reflects pure skill. Switch to Hint Mode or Learning Mode in Settings or after the round.",
-                isDemoMode = backendUrl.isBlank()
+                isDemoMode = !cleanUrl.startsWith("https://")
             )
         }
 
@@ -67,22 +121,20 @@ object NeuroAiService {
             if (!explicitlyAskedSolution && !screenContext.activePuzzleHint.isNullOrBlank()) {
                 return NeuroAiResponse(
                     text = "Hint Mode (no answer spoiler): ${screenContext.activePuzzleHint}\n\nTry applying that step first! (If you truly want the full solution, type 'reveal solution'.)",
-                    isDemoMode = backendUrl.isBlank()
+                    isDemoMode = !cleanUrl.startsWith("https://")
                 )
             }
         }
 
-        // If a secure HTTPS backend endpoint is configured, call it with timeout + 1 retry
-        val trimmedUrl = backendUrl.trim()
-        if (trimmedUrl.startsWith("https://")) {
-            val remote = callSecureBackend(trimmedUrl, authToken.trim(), cleaned, mode, screenContext)
+        // If a secure HTTPS backend endpoint is configured, call it with generous cold-start timeout + 1 retry
+        if (cleanUrl.startsWith("https://")) {
+            val remote = callSecureBackend(cleanUrl, authToken.trim(), cleaned, mode, screenContext)
             if (remote != null) return remote
-            // Graceful fallback with honest error notice
             val fallback = generateDemoModeReply(cleaned, mode, screenContext)
             return NeuroAiResponse(
-                text = "[Demo Fallback — Backend unreachable]\n$fallback",
+                text = "[Offline Fallback — Cloud server waking up or unreachable]\n\n$fallback",
                 isDemoMode = true,
-                errorNote = "Could not reach your configured backend endpoint. Switched to offline Demo Tutor Mode."
+                errorNote = "Could not reach your configured backend endpoint. Switched to local Smart Tutor."
             )
         }
 
@@ -114,8 +166,8 @@ object NeuroAiService {
             try {
                 conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 8_000
-                    readTimeout = 15_000
+                    connectTimeout = 12_000
+                    readTimeout = 25_000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     if (authToken.isNotBlank()) {
@@ -133,7 +185,7 @@ object NeuroAiService {
                     }
                 }
             } catch (_: Exception) {
-                // Retry once on transient network errors
+                // Retry once on transient network / cold-start errors
             } finally {
                 conn?.disconnect()
             }
@@ -142,7 +194,7 @@ object NeuroAiService {
     }
 
     /**
-     * Honest, clearly labeled offline Demo Tutor Mode for when no backend server is connected.
+     * Smart local offline tutor when Cloud Gemini backend is not yet connected.
      */
     internal fun generateDemoModeReply(
         prompt: String,
@@ -151,10 +203,14 @@ object NeuroAiService {
     ): String {
         val lower = prompt.lowercase()
 
+        if (lower in setOf("hi", "hello", "hey", "namaste", "hii", "hlo")) {
+            return "Hello! Welcome to NEURO AI. Main aapki English speaking, grammar, vocabulary, writing check, aur Brain Arena hints mein madad kar sakta hoon.\n\nTry asking:\n• \"Explain Tenses in Hindi\"\n• \"Correct: She don't likes coffee\"\n• \"Suggest a daily study plan\"\n\n(Full Cloud Gemini AI ke liye Settings mein apna Render HTTPS URL save karein.)"
+        }
+
         if (lower.contains("hint") || lower.contains("stuck") || lower.contains("help")) {
             val hint = ctx.activePuzzleHint
             if (!hint.isNullOrBlank()) {
-                return "Demo Tutor Hint (${ctx.activeGameTitle ?: "Current Activity"}): $hint"
+                return "Strategic Hint (${ctx.activeGameTitle ?: "Current Activity"}): $hint"
             }
         }
 
@@ -172,6 +228,18 @@ object NeuroAiService {
             val exp = ctx.activePuzzleExplanation
             if (!exp.isNullOrBlank()) {
                 return "Solution Explanation: $exp"
+            }
+        }
+
+        // Quick local sentence correction helper
+        if (lower.contains("correct") || lower.contains("fix")) {
+            return buildString {
+                append("Quick English Correction Tips:\n")
+                append("• 'I am agree' ❌ → 'I agree' ✅\n")
+                append("• 'She don't like' ❌ → 'She doesn't like' ✅\n")
+                append("• 'Did you went?' ❌ → 'Did you go?' ✅\n")
+                append("• 'Return back' ❌ → 'Return' ✅\n\n")
+                append("Tip: English Mastery → Fluency Lab → Mistakes tab mein aur bhi rules aur practice milti hai!")
             }
         }
 
@@ -202,17 +270,29 @@ object NeuroAiService {
             }
         }
 
+        if (lower.contains("tense")) {
+            return buildString {
+                append("English Tenses Quick Guide (हिन्दी में):\n")
+                append("1. Present Simple (ता है / ती है): Subject + V1(s/es) → I learn English daily.\n")
+                append("2. Present Continuous (रहा है): is/am/are + V-ing → I am practicing now.\n")
+                append("3. Past Simple (आ / था): Subject + V2 → I completed Day 1 yesterday.\n")
+                append("4. Future Simple (गा / गी): will + V1 → I will speak fluently soon.\n\n")
+                append("Full 12 Tenses chart ke liye English → Fluency Lab kholein!")
+            }
+        }
+
         if (lower.contains("plan") || lower.contains("study")) {
-            return "Personalized Study Tip (Demo Mode): Start with 10 minutes in Brain Arena (1 Working Memory + 1 Logical Thinking session), then spend 10–15 minutes completing your current day in English Mastery (Vocabulary + Speaking aloud)."
+            return "Daily 20-Min Pro Study Plan:\n1. 5 min — Brain Arena (1 Memory + 1 Speed game)\n2. 8 min — English Mastery Daily Lesson (3D Flashcards + Grammar)\n3. 7 min — Fluency Lab Shadowing Coach + Writing Drill\n\nRoz sirf 20 minute practice se 30 din mein bada farq dikhega!"
         }
 
         return buildString {
-            append("NEURO AI (Offline Demo Mode): I'm running locally because no Gemini backend URL is configured in Settings yet.\n\n")
-            append("Right now I can still:\n")
-            append("• Give strategic hints or rules for your active Brain Arena game\n")
-            append("• Explain any English vocabulary word or grammar topic (try asking about 'tenses', 'articles', 'modals', or 'reliable')\n")
-            append("• Suggest a balanced daily study plan\n\n")
-            append("To enable full cloud Gemini AI conversations, deploy the included `backend/server.js` proxy and paste its HTTPS URL in Settings.")
+            append("NEURO AI (Local Smart Tutor):\n")
+            append("Main abhi offline local mode mein chal raha hoon kyunki Settings mein Cloud Gemini backend URL set nahi hai.\n\n")
+            append("Abhi bhi aap mujhse pooch sakte hain:\n")
+            append("• Game hints ya rules ('Give me a hint', 'Explain game rules')\n")
+            append("• English Grammar & Tenses ('Explain Tenses in Hindi', 'Correct my English')\n")
+            append("• Koi bhi vocabulary word ya Daily Study Plan\n\n")
+            append("Online Cloud Gemini AI chalu karne ke liye Settings → Online Cloud AI mein apna Render URL paste karke Save karein.")
         }
     }
 }

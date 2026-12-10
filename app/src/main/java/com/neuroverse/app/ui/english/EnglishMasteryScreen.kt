@@ -74,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.neuroverse.app.english.EnglishCourseData
 import com.neuroverse.app.models.ConversationScenario
 import com.neuroverse.app.models.EnglishGameType
@@ -86,12 +87,14 @@ import com.neuroverse.app.ui.theme.NeuroCyan
 import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.SuccessGreen
 import com.neuroverse.app.ui.theme.XpAmber
+import com.neuroverse.app.utils.SpeechHelper
 import kotlin.math.sin
 
 private enum class EnglishHubTab(val label: String) {
-    PATH("Learn Path"),
-    GAMES("17 Games"),
-    AI_CHAT("AI Partner")
+    PATH("Path"),
+    FLUENCY("Fluency"),
+    GAMES("Games"),
+    AI_CHAT("AI Chat")
 }
 
 @Composable
@@ -99,7 +102,8 @@ fun EnglishMasteryScreen(
     progress: EnglishMasteryProgress,
     onOpenDay: (Int) -> Unit,
     onOpenEnglishGame: (String) -> Unit,
-    onOpenConversationAi: () -> Unit
+    onOpenConversationAi: () -> Unit,
+    speechHelper: SpeechHelper? = null
 ) {
     var activeTab by rememberSaveable { mutableStateOf(EnglishHubTab.PATH) }
     val currentLevel = remember(progress.currentDay) {
@@ -218,7 +222,6 @@ fun EnglishMasteryScreen(
                                 )
                             }
 
-                            // Stats Strip
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -240,7 +243,6 @@ fun EnglishMasteryScreen(
                                 )
                             }
 
-                            // Today's 6-part progress bar
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -303,7 +305,7 @@ fun EnglishMasteryScreen(
                 }
             }
 
-            // Segmented Tab Bar: Learn Path | 17 Games | AI Partner
+            // 4-Tab Bar: Path | Fluency Lab | Games | AI Chat
             item {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -314,12 +316,13 @@ fun EnglishMasteryScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         EnglishHubTab.entries.forEach { tab ->
                             val selected = activeTab == tab
                             val tabIcon = when (tab) {
                                 EnglishHubTab.PATH -> Icons.Filled.School
+                                EnglishHubTab.FLUENCY -> Icons.Filled.AutoAwesome
                                 EnglishHubTab.GAMES -> Icons.Filled.SportsEsports
                                 EnglishHubTab.AI_CHAT -> Icons.Filled.RecordVoiceOver
                             }
@@ -332,24 +335,24 @@ fun EnglishMasteryScreen(
                                 color = if (selected) EnglishPrimary else Color.Transparent,
                                 shadowElevation = if (selected) 2.dp else 0.dp
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Icon(
                                         imageVector = tabIcon,
                                         contentDescription = null,
                                         tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(17.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
                                         text = tab.label,
-                                        style = MaterialTheme.typography.labelMedium,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
@@ -361,7 +364,6 @@ fun EnglishMasteryScreen(
 
             // TAB 1: DUOLINGO-STYLE WINDING LEARNING PATH
             if (activeTab == EnglishHubTab.PATH) {
-                // Unit Selector Pills (Levels 0 to 7)
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -455,7 +457,6 @@ fun EnglishMasteryScreen(
                     }
                 }
 
-                // Unit Banner Header (Duolingo style)
                 item {
                     val unitAccent = unitAccentColor(selectedUnitLevel.levelNumber)
                     val unitDone = selectedUnitLevel.dayRange.count { it in progress.completedDays }
@@ -520,7 +521,6 @@ fun EnglishMasteryScreen(
                     }
                 }
 
-                // Winding Circular Path Nodes for the Selected Unit
                 val unitDays = selectedUnitLevel.dayRange.toList()
                 val unitColor = unitAccentColor(selectedUnitLevel.levelNumber)
                 items(unitDays.size) { index ->
@@ -528,7 +528,6 @@ fun EnglishMasteryScreen(
                     val isDone = day in progress.completedDays
                     val isCurrent = day == progress.currentDay
                     val sectionsDone = progress.completedSectionsByDay[day].orEmpty().size
-                    // Smooth S-curve horizontal offset like Duolingo path
                     val curveOffsetDp = (sin(index * 0.95) * 62.0).toInt().dp
 
                     DuolingoPathNodeRow(
@@ -543,7 +542,14 @@ fun EnglishMasteryScreen(
                 }
             }
 
-            // TAB 2: 17 ENGLISH MASTERY GAMES
+            // TAB 2: FLUENCY LAB (ELSA Speak Coach + Babbel Phrasebook + 12 Tenses + Mistake Fixer)
+            if (activeTab == EnglishHubTab.FLUENCY) {
+                item {
+                    EnglishFluencyLabSection(speechHelper = speechHelper)
+                }
+            }
+
+            // TAB 3: 17 ENGLISH MASTERY GAMES
             if (activeTab == EnglishHubTab.GAMES) {
                 item {
                     Card(
@@ -653,7 +659,7 @@ fun EnglishMasteryScreen(
                 }
             }
 
-            // TAB 3: AI CONVERSATION PARTNER STUDIO
+            // TAB 4: AI CONVERSATION PARTNER STUDIO
             if (activeTab == EnglishHubTab.AI_CHAT) {
                 item {
                     Card(
@@ -690,7 +696,7 @@ fun EnglishMasteryScreen(
                                     )
                                 }
                                 Text(
-                                    text = "Practice real-life English speaking & texting across 10 everyday roleplays. Includes Voice Mic, Slow/Natural TTS, Hindi+English support, 1-tap quick replies, and gentle post-chat feedback.",
+                                    text = "Practice real-life English speaking & texting across 10 everyday roleplays with Voice Mic, Slow/Natural TTS, Hindi+English support, 1-tap quick replies, and post-chat feedback.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.92f)
                                 )
@@ -911,7 +917,6 @@ private fun DuolingoPathNodeRow(
                 }
             }
 
-            // 6-section mini completion dots
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(6) { pipIndex ->
                     val filled = isCompleted || pipIndex < sectionsDone
