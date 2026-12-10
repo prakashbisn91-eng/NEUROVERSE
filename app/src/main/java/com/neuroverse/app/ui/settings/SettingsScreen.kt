@@ -569,9 +569,9 @@ fun SettingsScreen(
                                 } else {
                                     testingConnection = true
                                     scope.launch {
-                                        val ok = NeuroAiService.testConnection(cleaned)
+                                        val (_, msg) = NeuroAiService.testBackendConnection(cleaned, tokenInput.trim())
                                         testingConnection = false
-                                        backendStatusMsg = if (ok) "Cloud Gemini Online! Connected cleanly." else "Could not reach /health (server may be waking up—try again in 20s)."
+                                        backendStatusMsg = msg
                                     }
                                 }
                             },

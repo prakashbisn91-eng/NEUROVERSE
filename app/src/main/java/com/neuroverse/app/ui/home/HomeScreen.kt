@@ -73,6 +73,7 @@ import com.neuroverse.app.ui.components.NeuroTopBar
 import com.neuroverse.app.ui.components.SafeActionButton
 import com.neuroverse.app.ui.components.SectionHeaderRow
 import com.neuroverse.app.ui.theme.BrainPrimary
+import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.EnglishPrimary
 import com.neuroverse.app.ui.theme.SuccessGreen
 import com.neuroverse.app.ui.theme.XpAmber
