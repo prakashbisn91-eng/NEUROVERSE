@@ -217,7 +217,8 @@ fun NeuroverseApp() {
                                     navController.navigate(target) { launchSingleTop = true }
                                 }
                             },
-                            onBossCompleted = { repository.recordBossChallengeCompleted(150) }
+                            onBossCompleted = { repository.recordBossChallengeCompleted(150) },
+                            speechHelper = speechHelper
                         )
                     }
 

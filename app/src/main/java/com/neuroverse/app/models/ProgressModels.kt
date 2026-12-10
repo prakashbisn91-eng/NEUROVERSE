@@ -113,7 +113,9 @@ data class NeuroverseState(
     val lastActiveEpochDay: Long = 0L,
     val lastBossChallengeEpochDay: Long = 0L,
     val unlockedBadges: Set<String> = setOf("Welcome Explorer"),
-    val dailyMissionsCompleted: Set<String> = emptySet()
+    val dailyMissionsCompleted: Set<String> = emptySet(),
+    val timeSlotScores: Map<String, Int> = emptyMap(),
+    val timeSlotGames: Map<String, Int> = emptyMap()
 )
 
 data class PersonalizedPlanItem(

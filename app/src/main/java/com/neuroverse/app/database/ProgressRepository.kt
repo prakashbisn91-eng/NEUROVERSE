@@ -46,6 +46,16 @@ class ProgressRepository(context: Context) {
 
     fun currentEpochDay(): Long = LocalDate.now().toEpochDay()
 
+    private fun currentTimeSlot(): String {
+        val hr = java.time.LocalTime.now().hour
+        return when (hr) {
+            in 5..11 -> "Morning"
+            in 12..16 -> "Afternoon"
+            in 17..21 -> "Evening"
+            else -> "Night"
+        }
+    }
+
     private fun updateStreakIfNeeded(current: NeuroverseState): NeuroverseState {
         val today = currentEpochDay()
         if (current.lastActiveEpochDay == 0L) {
@@ -171,7 +181,11 @@ class ProgressRepository(context: Context) {
             recentSessionIds = (bp.recentSessionIds + sessionId).takeLast(50)
         )
 
-        persistAtomically(cur.copy(brainProgress = updatedBp, dailyMissionsCompleted = missions))
+        val slot = currentTimeSlot()
+        val accPct = if (totalQuestions > 0) (correctCount * 100) / totalQuestions else 70
+        val newSlotScores = cur.timeSlotScores + (slot to ((cur.timeSlotScores[slot] ?: 0) + accPct))
+        val newSlotGames = cur.timeSlotGames + (slot to ((cur.timeSlotGames[slot] ?: 0) + 1))
+        persistAtomically(cur.copy(brainProgress = updatedBp, dailyMissionsCompleted = missions, timeSlotScores = newSlotScores, timeSlotGames = newSlotGames))
     }
 
     fun markEnglishSectionCompleted(dayNumber: Int, sectionCode: String, vocabCountAdded: Int = 0) {

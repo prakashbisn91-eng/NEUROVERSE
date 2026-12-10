@@ -1,5 +1,7 @@
 package com.neuroverse.app.ui.home
 
+import com.neuroverse.app.utils.SpeechHelper
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -89,7 +91,8 @@ private data class FeaturedArcadeGame(
 fun HomeScreen(
     state: NeuroverseState,
     onNavigate: (String) -> Unit,
-    onBossCompleted: () -> Unit = {}
+    onBossCompleted: () -> Unit = {},
+    speechHelper: SpeechHelper? = null
 ) {
     val dailyPlan = AdaptiveEngine.buildDailyPlan(state)
     val totalXp = state.brainProgress.brainXp + state.englishProgress.englishXp
@@ -174,7 +177,7 @@ fun HomeScreen(
                                 color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = "✦ NEUROVERSE ULTIMATE v5.1",
+                                    text = "✦ NEUROVERSE 2030 EDITION v6.0",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFE0F2FE),
                                     fontWeight = FontWeight.Bold,
@@ -308,6 +311,14 @@ fun HomeScreen(
                         onBossCompleted = onBossCompleted
                     )
                 }
+            }
+
+            // 1C. FUTURE LAB 2030 (VOICE CALL, DEBATE ARENA, CAMERA LENS, 40Hz BRAIN WAVES, NEURO-TWIN)
+            item {
+                FuturisticLabHubCard(
+                    state = state,
+                    speechHelper = speechHelper
+                )
             }
 
             // 2. DAILY QUESTS & STREAK TRACKER
