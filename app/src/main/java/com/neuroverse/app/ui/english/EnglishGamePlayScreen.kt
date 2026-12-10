@@ -396,9 +396,9 @@ fun EnglishGamePlayScreen(
                                         onSaveMistake(
                                             MistakeRecord(
                                                 id = "${gameType.id}_${System.currentTimeMillis()}",
-                                                prompt = q.prompt,
-                                                correctAnswer = q.options.getOrNull(q.correctIndex).orEmpty(),
-                                                explanation = q.explanation,
+                                                prompt = currentQuestion.prompt,
+                                                correctAnswer = currentQuestion.options.getOrNull(currentQuestion.correctIndex).orEmpty(),
+                                                explanation = currentQuestion.explanation,
                                                 topic = gameType.title
                                             )
                                         )
