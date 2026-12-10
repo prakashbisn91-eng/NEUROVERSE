@@ -88,7 +88,8 @@ private data class FeaturedArcadeGame(
 @Composable
 fun HomeScreen(
     state: NeuroverseState,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onBossCompleted: () -> Unit = {}
 ) {
     val dailyPlan = AdaptiveEngine.buildDailyPlan(state)
     val totalXp = state.brainProgress.brainXp + state.englishProgress.englishXp
@@ -173,7 +174,7 @@ fun HomeScreen(
                                 color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = "✦ NEUROVERSE MASTER v4.0",
+                                    text = "✦ NEUROVERSE SINGULARITY v5.0",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFE0F2FE),
                                     fontWeight = FontWeight.Bold,
@@ -204,7 +205,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "30 Brain Games • 26 English Games & Stories • Live AI",
+                            text = "35 Brain Games • 26 English Games & Pro Lab • Live AI",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.86f)
                         )
@@ -267,7 +268,50 @@ fun HomeScreen(
             }
 
             // Featured Animated Brain Arcade Carousel
+                        // 1B. DAILY BRAIN + ENGLISH BOSS CHALLENGE (2X XP + MASTER BADGE)
             item {
+                val todayEpoch = java.time.LocalDate.now().toEpochDay()
+                val aiLive = state.preferences.backendEndpointUrl.isNotBlank()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (aiLive) SuccessGreen.copy(alpha = 0.16f) else XpAmber.copy(alpha = 0.18f)
+                        ) {
+                            Text(
+                                text = if (aiLive) "● Cloud Gemini AI Live" else "● Offline Smart Engine Active",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (aiLive) SuccessGreen else Color(0xFFB45309)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = NeuroIndigo.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "❄ Freeze: ${state.streakFreezesAvailable}",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = NeuroIndigo
+                            )
+                        }
+                    }
+                    DailyBossChallengeCard(
+                        completedToday = state.lastBossChallengeEpochDay == todayEpoch,
+                        onBossCompleted = onBossCompleted
+                    )
+                }
+            }
+
+            // 2. DAILY QUESTS & STREAK TRACKER
+item {
                 SectionHeaderRow(title = "Animated Brain Arcade", badgeText = "✨ 8 Animated Games")
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -359,7 +403,7 @@ fun HomeScreen(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             BrainGameThumbnail(gameId = "arcade_train_switch", category = CognitiveCategory.LOGICAL_THINKING, size = 44.dp)
                             Text("Brain Arena", style = MaterialTheme.typography.titleMedium, color = BrainPrimary, fontWeight = FontWeight.ExtraBold)
-                            Text("30 games • 10 skills", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("35 games • 10 skills", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${state.brainProgress.totalLevelsCompleted} levels cleared", style = MaterialTheme.typography.labelSmall, color = BrainPrimary, fontWeight = FontWeight.Bold)
                         }
                     }

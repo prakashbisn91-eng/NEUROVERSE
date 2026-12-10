@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.neuroverse.app.english.EnglishGameEngine
 import com.neuroverse.app.models.EnglishGameType
+import com.neuroverse.app.models.MistakeRecord
 import com.neuroverse.app.ui.components.EnglishGameThumbnail
 import com.neuroverse.app.ui.components.NeuroTopBar
 import com.neuroverse.app.ui.components.SafeActionButton
@@ -84,6 +85,7 @@ fun EnglishGamePlayScreen(
     gameId: String,
     speechHelper: SpeechHelper,
     onGameCompleted: (gameId: String, score: Int, correct: Int, total: Int) -> Unit,
+    onSaveMistake: (MistakeRecord) -> Unit = {},
     onBack: () -> Unit
 ) {
     val gameType = remember(gameId) {
@@ -391,6 +393,15 @@ fun EnglishGamePlayScreen(
                                         streak = 0
                                         if (hearts > 0) hearts--
                                         SoundFxHelper.playWrong()
+                                        onSaveMistake(
+                                            MistakeRecord(
+                                                id = "${gameType.id}_${System.currentTimeMillis()}",
+                                                prompt = q.prompt,
+                                                correctAnswer = q.options.getOrNull(q.correctIndex).orEmpty(),
+                                                explanation = q.explanation,
+                                                topic = gameType.title
+                                            )
+                                        )
                                     }
                                 },
                             shape = RoundedCornerShape(18.dp),

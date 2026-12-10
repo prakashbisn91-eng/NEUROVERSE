@@ -80,6 +80,8 @@ import com.neuroverse.app.ui.theme.NeuroCyan
 import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.SuccessGreen
 import com.neuroverse.app.ui.theme.XpAmber
+import com.neuroverse.app.utils.ReminderHelper
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 @Composable
@@ -562,6 +564,56 @@ fun SettingsScreen(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        // Daily Smart Notifications & Streak Freeze (v5.0)
+                        val reminderContext = LocalContext.current
+                        var reminderSentMsg by remember { mutableStateOf("") }
+                        SettingsSectionTitle(
+                            icon = Icons.Rounded.AutoAwesome,
+                            title = "Daily Study Reminders & Streak Freeze",
+                            tint = NeuroIndigo
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Daily Study Reminder (${preferences.dailyReminderHour}:00)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                Text("Protects your streak with auto Streak Freeze", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = preferences.dailyReminderEnabled,
+                                onCheckedChange = { enabled ->
+                                    onUpdatePreferences { it.copy(dailyReminderEnabled = enabled) }
+                                }
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(8, 18, 20, 21).forEach { hr ->
+                                OutlinedButton(
+                                    onClick = { onUpdatePreferences { it.copy(dailyReminderHour = hr) } },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("${hr}:00", fontWeight = if (preferences.dailyReminderHour == hr) FontWeight.ExtraBold else FontWeight.Normal)
+                                }
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val ok = ReminderHelper.sendLocalStudyReminder(reminderContext, 1, preferences.dailyReminderHour)
+                                reminderSentMsg = if (ok) "Test reminder sent to notification bar!" else "Enable notifications in Android Settings."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Send Test Study Reminder", fontWeight = FontWeight.Bold)
+                        }
+                        if (reminderSentMsg.isNotBlank()) {
+                            Text(reminderSentMsg, style = MaterialTheme.typography.labelSmall, color = SuccessGreen, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+
                         SettingsSectionTitle(
                             icon = Icons.Rounded.DeleteForever,
                             title = "Data Management",

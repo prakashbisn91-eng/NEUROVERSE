@@ -216,7 +216,8 @@ fun NeuroverseApp() {
                                 } else {
                                     navController.navigate(target) { launchSingleTop = true }
                                 }
-                            }
+                            },
+                            onBossCompleted = { repository.recordBossChallengeCompleted(150) }
                         )
                     }
 
@@ -305,7 +306,12 @@ fun NeuroverseApp() {
                             onOpenConversationAi = {
                                 navController.navigate(NavRoutes.ENGLISH_CONVERSATION) { launchSingleTop = true }
                             },
-                            speechHelper = speechHelper
+                            speechHelper = speechHelper,
+                            backendUrl = state.preferences.backendEndpointUrl,
+                            authToken = state.preferences.backendAuthToken,
+                            onRateSrs = { w, q -> repository.recordSrsReview(w, q) },
+                            onClearMistake = { id -> repository.removeMistake(id) },
+                            onToggleBookmark = { w -> repository.toggleBookmarkWord(w) }
                         )
                     }
 
@@ -339,6 +345,7 @@ fun NeuroverseApp() {
                             onGameCompleted = { id, score, correct, total ->
                                 repository.recordEnglishGameResult(id, score, correct, total)
                             },
+                            onSaveMistake = { m -> repository.saveMistake(m) },
                             onBack = { navController.popBackStack() }
                         )
                     }

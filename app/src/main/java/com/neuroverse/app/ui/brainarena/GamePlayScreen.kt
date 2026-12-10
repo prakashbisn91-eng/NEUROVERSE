@@ -142,9 +142,16 @@ fun GamePlayScreen(
     val isSimonPulseArcade = game.id == "arcade_simon_pulse"
     val isEquationBlitzArcade = game.id == "arcade_equation_blitz"
     val isDualNBackArcade = game.id == "arcade_nback_pro"
+    val isKnightPathArcade = game.id == "arcade_knight_path"
+    val isMemoryPalaceArcade = game.id == "arcade_memory_palace"
+    val isRavenMatrixArcade = game.id == "arcade_raven_matrix"
+    val isMultitaskDashArcade = game.id == "arcade_multitask_dash"
+    val isSpeedReaderArcade = game.id == "arcade_speed_reader"
     val isDedicatedArcade = isTrainArcade || isSpeedCardArcade || isBubbleMathArcade ||
         isCardPairsArcade || isSkyFlockArcade || isColorSurgeArcade || isOrbitTapArcade ||
-        isSimonPulseArcade || isEquationBlitzArcade || isDualNBackArcade
+        isSimonPulseArcade || isEquationBlitzArcade || isDualNBackArcade ||
+        isKnightPathArcade || isMemoryPalaceArcade || isRavenMatrixArcade ||
+        isMultitaskDashArcade || isSpeedReaderArcade
 
     var session by remember(gameId, level, playMode) {
         mutableStateOf(BrainGameSessionManager.startSession(game, level, playMode, randomizedPractice))
@@ -689,6 +696,116 @@ fun GamePlayScreen(
             } else if (isDualNBackArcade) {
                 androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
                     DualNBackProAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isKnightPathArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    ChessKnightPathAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isMemoryPalaceArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    MemoryPalaceFaceNameAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isRavenMatrixArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    RavenIqMatrixAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isMultitaskDashArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    SplitScreenMultitaskAnimatedGame(
+                        level = session.level,
+                        isPaused = effectivelyPaused,
+                        onLiveScoreChanged = { sc, done, tot ->
+                            liveArcadeScore = sc
+                            liveArcadeDone = done
+                            liveArcadeTotal = tot
+                        },
+                        onGameComplete = { sc, corr, tot, elapsed ->
+                            session = session.copy(
+                                score = sc,
+                                correctCount = corr,
+                                totalRounds = tot,
+                                currentRound = tot,
+                                totalResponseTimeMs = elapsed,
+                                isCompleted = true
+                            )
+                        }
+                    )
+                }
+            } else if (isSpeedReaderArcade) {
+                androidx.compose.runtime.key(session.sessionId, arcadeRunKey) {
+                    SpeedReadingPacerAnimatedGame(
                         level = session.level,
                         isPaused = effectivelyPaused,
                         onLiveScoreChanged = { sc, done, tot ->

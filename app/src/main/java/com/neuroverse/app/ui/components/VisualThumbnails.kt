@@ -124,6 +124,11 @@ fun BrainGameThumbnail(
         "arcade_simon_pulse" -> Icons.Rounded.TouchApp to listOf(Color(0xFF7C3AED), Color(0xFFEC4899))
         "arcade_equation_blitz" -> Icons.Rounded.Calculate to listOf(Color(0xFFEA580C), Color(0xFFF59E0B))
         "arcade_nback_pro" -> Icons.Rounded.Psychology to listOf(Color(0xFF0F766E), Color(0xFF06B6D4))
+        "arcade_knight_path" -> Icons.Rounded.GridView to listOf(Color(0xFF312E81), Color(0xFFF59E0B))
+        "arcade_memory_palace" -> Icons.Rounded.Psychology to listOf(Color(0xFF059669), Color(0xFF0284C7))
+        "arcade_raven_matrix" -> Icons.Rounded.Extension to listOf(Color(0xFF4338CA), Color(0xFFEC4899))
+        "arcade_multitask_dash" -> Icons.Rounded.SwapHoriz to listOf(Color(0xFF1D4ED8), Color(0xFF10B981))
+        "arcade_speed_reader" -> Icons.Rounded.Speed to listOf(Color(0xFFEA580C), Color(0xFFDC2626))
         "wm_visual_grid" -> Icons.Rounded.GridView to listOf(Color(0xFF0F766E), Color(0xFF6366F1))
         else -> when (category) {
             CognitiveCategory.WORKING_MEMORY -> Icons.Rounded.GridView to listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))

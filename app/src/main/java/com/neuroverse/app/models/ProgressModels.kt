@@ -18,6 +18,24 @@ data class CategoryMetrics(
 }
 
 @Serializable
+data class SrsCardState(
+    val word: String,
+    val intervalDays: Int = 1,
+    val nextReviewEpochDay: Long = 0L,
+    val easeFactor: Float = 2.5f,
+    val repetitions: Int = 0
+)
+
+@Serializable
+data class MistakeRecord(
+    val id: String,
+    val prompt: String,
+    val correctAnswer: String,
+    val explanation: String,
+    val topic: String = "English"
+)
+
+@Serializable
 data class BrainArenaProgress(
     val totalGamesPlayed: Int = 0,
     val totalLevelsCompleted: Int = 0,
@@ -53,7 +71,10 @@ data class EnglishMasteryProgress(
     val writingAverageScore: Int = 0,
     val writingSubmissions: Int = 0,
     val englishXp: Int = 0,
-    val dailyPracticeMinutes: List<Int> = listOf(0, 0, 0, 0, 0, 0, 0)
+    val dailyPracticeMinutes: List<Int> = listOf(0, 0, 0, 0, 0, 0, 0),
+    val srsCards: Map<String, SrsCardState> = emptyMap(),
+    val mistakeNotebook: List<MistakeRecord> = emptyList(),
+    val bookmarkedWords: Set<String> = emptySet()
 ) {
     val englishAccuracyPercent: Int
         get() = if (englishGamesTotal <= 0) 0 else ((englishGamesCorrect * 100.0) / englishGamesTotal).toInt()
@@ -69,7 +90,9 @@ data class UserPreferences(
     val pauseTimerOnAiOpen: Boolean = true,
     val backendEndpointUrl: String = "",
     val backendAuthToken: String = "",
-    val soundAndTtsEnabled: Boolean = true
+    val soundAndTtsEnabled: Boolean = true,
+    val dailyReminderEnabled: Boolean = true,
+    val dailyReminderHour: Int = 20
 )
 
 @Serializable
@@ -78,7 +101,9 @@ data class NeuroverseState(
     val englishProgress: EnglishMasteryProgress = EnglishMasteryProgress(),
     val preferences: UserPreferences = UserPreferences(),
     val currentStreakDays: Int = 1,
+    val streakFreezesAvailable: Int = 1,
     val lastActiveEpochDay: Long = 0L,
+    val lastBossChallengeEpochDay: Long = 0L,
     val unlockedBadges: Set<String> = setOf("Welcome Explorer"),
     val dailyMissionsCompleted: Set<String> = emptySet()
 )

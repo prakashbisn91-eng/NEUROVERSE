@@ -1032,6 +1032,116 @@ object GameCatalog {
                     "Stay relaxed and let your working memory refresh smoothly on each beat."
                 )
             )
+        ),
+        BrainGameDefinition(
+            id = "arcade_knight_path",
+            title = "Chess Knight Path",
+            subtitle = "5x5 interactive chessboard: route ♞ in L-shapes to capture ♛",
+            category = CognitiveCategory.VISUAL_SPATIAL,
+            mechanic = BrainGameMechanic.MENTAL_ROTATION,
+            tutorial = GameTutorial(
+                introduction = "Chess Knight Path trains spatial foresight and multi-step path planning.",
+                objective = "Move the Knight (♞) in legal chess L-shapes to land on the Golden Crown (♛).",
+                rules = listOf("Knights move 2 squares in one direction + 1 square perpendicular.", "Green dots highlight your legal moves.", "Beat par moves for maximum bonus score."),
+                howToPlay = listOf("Spot the crown location first.", "Visualize 2 moves ahead.", "Tap any green highlighted square to jump."),
+                controls = "Tap highlighted legal squares on the 5x5 board.",
+                demonstrationPrompt = "Knight at (0,0), Crown at (2,1)",
+                demonstrationAnswer = "Jump straight to (2,1) in 1 move",
+                demonstrationExplanation = "2 down + 1 right is a classic Knight L-move.",
+                guidedPracticePrompt = "How many total squares does a Knight step in an L-move (2+1)?",
+                guidedPracticeOptions = listOf("2", "3", "4", "5"),
+                guidedPracticeCorrectIndex = 1,
+                mistakeExplanation = "A Knight moves 2 squares along one axis and 1 square perpendicular.",
+                tipsAndStrategies = listOf("Avoid corner traps where a knight has only 2 moves.", "Work backward from the crown to spot the winning hop.")
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_memory_palace",
+            title = "Memory Palace: Face-Name",
+            subtitle = "Real-life associative memory: link names, professions & cities",
+            category = CognitiveCategory.WORKING_MEMORY,
+            mechanic = BrainGameMechanic.MEMORY_SEQUENCE,
+            tutorial = GameTutorial(
+                introduction = "Memory Palace trains real-world name and detail recall using vivid associations.",
+                objective = "Memorize 4 people's Name, Profession, and City in 8 seconds, then answer recall prompts.",
+                rules = listOf("Study all 4 persona cards before the timer ends.", "Recall exact professions and cities accurately.", "Every right recall earns +90 pts."),
+                howToPlay = listOf("Picture each person doing their job in their city.", "Tap 'I'm Ready!' early if you memorized fast.", "Pick the exact matching answer."),
+                controls = "Tap the matching recall choice.",
+                demonstrationPrompt = "Meera — Surgeon — Pune",
+                demonstrationAnswer = "Recall: Meera is a Surgeon from Pune",
+                demonstrationExplanation = "Visual stories stick 3x longer than plain repetition.",
+                guidedPracticePrompt = "What is the best technique for Face-Name recall?",
+                guidedPracticeOptions = listOf("Create a vivid mental image linking name & job", "Stare blankly", "Skip reading cities", "Guess randomly"),
+                guidedPracticeCorrectIndex = 0,
+                mistakeExplanation = "Linking a vivid visual cue to each name drastically improves recall.",
+                tipsAndStrategies = listOf("Group people by distinct colors shown on their avatars.", "Say 'Name-Job-City' as a quick 3-word rhythm.")
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_raven_matrix",
+            title = "Raven IQ Pattern Matrix",
+            subtitle = "Pure fluid intelligence: solve 3x3 visual progression matrices",
+            category = CognitiveCategory.LOGICAL_THINKING,
+            mechanic = BrainGameMechanic.LOGICAL_DEDUCTION,
+            tutorial = GameTutorial(
+                introduction = "Raven's Progressive Matrices are the gold standard for testing pure fluid intelligence.",
+                objective = "Discover the hidden visual rule across rows & columns and pick the missing 9th tile.",
+                rules = listOf("Scan Row 1 and Row 2 to identify the progression rule.", "Verify the rule vertically across columns too.", "Select the exact tile that completes '?'. "),
+                howToPlay = listOf("Check counts, rotations, or Latin-square uniqueness.", "Eliminate options that break either row or column rules.", "Tap the winning tile."),
+                controls = "Tap 1 of 4 visual tiles below the 3x3 grid.",
+                demonstrationPrompt = "Row 1: ●, ●●, ●●● | Row 3: ■, ■■, ?",
+                demonstrationAnswer = "■■■",
+                demonstrationExplanation = "Each row adds one matching shape per column.",
+                guidedPracticePrompt = "If arrows rotate 90° clockwise (↑ → ↓), what comes after ↓?",
+                guidedPracticeOptions = listOf("↑", "→", "←", "↓"),
+                guidedPracticeCorrectIndex = 2,
+                mistakeExplanation = "Always verify rotation direction across the first two rows.",
+                tipsAndStrategies = listOf("Check count first, then shape, then rotation.", "Confirm both horizontal and vertical consistency.")
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_multitask_dash",
+            title = "Split-Screen Multitask Dash",
+            subtitle = "Executive control switcher: track Number Even/Odd & Letter Vowel rules",
+            category = CognitiveCategory.PLANNING_EXECUTIVE,
+            mechanic = BrainGameMechanic.ATTENTION_SWITCH,
+            tutorial = GameTutorial(
+                introduction = "Split-Screen Multitask Dash strengthens cognitive flexibility and rapid task switching.",
+                objective = "Switch instantly between the TOP Number rule (Even?) and BOTTOM Letter rule (Vowel?).",
+                rules = listOf("Only the highlighted panel is active on each turn.", "TOP panel active: Tap YES if the number is EVEN.", "BOTTOM panel active: Tap YES if the letter is a VOWEL (A,E,I,O,U)."),
+                howToPlay = listOf("Spot which panel glows first.", "Apply ONLY that panel's rule.", "Tap YES or NO cleanly."),
+                controls = "Tap green YES or red NO.",
+                demonstrationPrompt = "TOP Active: 46 → Even? YES | BOTTOM Active: K → Vowel? NO",
+                demonstrationAnswer = "YES then NO",
+                demonstrationExplanation = "46 is even (YES); K is a consonant (NO).",
+                guidedPracticePrompt = "When the BOTTOM panel lights up with 'E', what do you tap?",
+                guidedPracticeOptions = listOf("YES", "NO", "Wait", "Pause"),
+                guidedPracticeCorrectIndex = 0,
+                mistakeExplanation = "'E' is a vowel (A, E, I, O, U), so the correct answer is YES.",
+                tipsAndStrategies = listOf("Glance at the glowing border color: Blue = Even, Green = Vowel.", "Stay calm when panels flip back-to-back.")
+            )
+        ),
+        BrainGameDefinition(
+            id = "arcade_speed_reader",
+            title = "Speed Reading Pacer (RSVP)",
+            subtitle = "Train 200 → 500 WPM reading speed with single-word focus flash",
+            category = CognitiveCategory.PROCESSING_SPEED,
+            mechanic = BrainGameMechanic.RAPID_SYMBOL_MATCH,
+            tutorial = GameTutorial(
+                introduction = "Rapid Serial Visual Presentation (RSVP) eliminates eye-jump lag so your brain absorbs text faster.",
+                objective = "Choose your target WPM (200–500), read the flashing passage smoothly, and pass the comprehension check.",
+                rules = listOf("Set your WPM slider before tapping Start.", "Keep your eyes locked on the center focus box.", "Answer the final comprehension question accurately."),
+                howToPlay = listOf("Start around 260 WPM, then push to 400+ WPM.", "Avoid whispering words silently—absorb meaning visually.", "Pass the quiz to score your full WPM points!"),
+                controls = "Adjust slider, tap Start, then tap the right answer.",
+                demonstrationPrompt = "300 WPM flash → Comprehension check passed",
+                demonstrationAnswer = "+300 pts",
+                demonstrationExplanation = "Higher WPM with accurate comprehension yields higher scores.",
+                guidedPracticePrompt = "What slows down normal reading speed the most?",
+                guidedPracticeOptions = listOf("Eye jumps & silent subvocalization", "Looking at the center", "Good lighting", "High focus"),
+                guidedPracticeCorrectIndex = 0,
+                mistakeExplanation = "RSVP eliminates eye movement so you can read much faster with clarity.",
+                tipsAndStrategies = listOf("Relax your jaw to reduce inner voice subvocalization.", "Increase speed by +40 WPM each session.")
+            )
         )
     )
 

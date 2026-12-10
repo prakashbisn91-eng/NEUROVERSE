@@ -4,7 +4,9 @@ import android.content.Context
 import com.neuroverse.app.models.AiAssistanceMode
 import com.neuroverse.app.models.CategoryMetrics
 import com.neuroverse.app.models.CognitiveCategory
+import com.neuroverse.app.models.MistakeRecord
 import com.neuroverse.app.models.NeuroverseState
+import com.neuroverse.app.models.SrsCardState
 import com.neuroverse.app.models.UserPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +44,7 @@ class ProgressRepository(context: Context) {
         }
     }
 
-    private fun currentEpochDay(): Long = LocalDate.now().toEpochDay()
+    fun currentEpochDay(): Long = LocalDate.now().toEpochDay()
 
     private fun updateStreakIfNeeded(current: NeuroverseState): NeuroverseState {
         val today = currentEpochDay()
@@ -52,7 +54,23 @@ class ProgressRepository(context: Context) {
         val diff = today - current.lastActiveEpochDay
         return when {
             diff == 0L -> current
-            diff == 1L -> current.copy(lastActiveEpochDay = today, currentStreakDays = current.currentStreakDays + 1)
+            diff == 1L -> {
+                val nextStreak = current.currentStreakDays + 1
+                // Refill 1 Streak Freeze every 7-day milestone (max 2)
+                val bonusFreeze = if (nextStreak % 7 == 0) (current.streakFreezesAvailable + 1).coerceAtMost(2) else current.streakFreezesAvailable
+                current.copy(
+                    lastActiveEpochDay = today,
+                    currentStreakDays = nextStreak,
+                    streakFreezesAvailable = bonusFreeze
+                )
+            }
+            diff == 2L && current.streakFreezesAvailable > 0 -> {
+                // Auto-use 1 Streak Freeze to protect the streak!
+                current.copy(
+                    lastActiveEpochDay = today,
+                    streakFreezesAvailable = current.streakFreezesAvailable - 1
+                )
+            }
             diff > 1L -> current.copy(lastActiveEpochDay = today, currentStreakDays = 1)
             else -> current
         }
@@ -84,7 +102,13 @@ class ProgressRepository(context: Context) {
         }
         if (state.englishProgress.completedDays.isNotEmpty()) badges.add("English Pioneer")
         if (state.englishProgress.englishGamesPlayed >= 5) badges.add("Word Warrior")
+        if (state.englishProgress.srsCards.size >= 5) badges.add("SRS Memory Master")
+        if (state.englishProgress.bookmarkedWords.size >= 3) badges.add("Vocab Collector")
+        if (state.lastBossChallengeEpochDay > 0L) badges.add("Daily Boss Slayer")
         if (state.currentStreakDays >= 7) badges.add("7-Day Consistency")
+        if (state.brainProgress.brainXp + state.englishProgress.englishXp >= 1000) {
+            badges.add("Grandmaster Learner")
+        }
         return state.copy(unlockedBadges = badges)
     }
 
@@ -205,6 +229,90 @@ class ProgressRepository(context: Context) {
             englishXp = ep.englishXp + (score / 10).coerceAtLeast(15)
         )
         persistAtomically(cur.copy(englishProgress = updatedEp))
+    }
+
+    /**
+     * Anki-style Spaced Repetition update: quality 0 = Again (1d), 1 = Good (3d/7d), 2 = Easy (7d/21d)
+     */
+    fun recordSrsReview(word: String, quality: Int) {
+        val cur = _state.value
+        val ep = cur.englishProgress
+        val today = currentEpochDay()
+        val prev = ep.srsCards[word] ?: SrsCardState(word = word)
+        val (newInterval, newReps, newEase) = when (quality) {
+            0 -> Triple(1, 0, (prev.easeFactor - 0.2f).coerceAtLeast(1.3f))
+            1 -> {
+                val nextInt = when (prev.repetitions) {
+                    0 -> 3
+                    1 -> 7
+                    else -> (prev.intervalDays * prev.easeFactor).toInt().coerceAtMost(30)
+                }
+                Triple(nextInt, prev.repetitions + 1, prev.easeFactor)
+            }
+            else -> {
+                val nextInt = when (prev.repetitions) {
+                    0 -> 7
+                    1 -> 14
+                    else -> (prev.intervalDays * (prev.easeFactor + 0.3f)).toInt().coerceAtMost(60)
+                }
+                Triple(nextInt, prev.repetitions + 1, (prev.easeFactor + 0.15f).coerceAtMost(3.0f))
+            }
+        }
+        val updated = SrsCardState(
+            word = word,
+            intervalDays = newInterval,
+            nextReviewEpochDay = today + newInterval,
+            easeFactor = newEase,
+            repetitions = newReps
+        )
+        val updatedEp = ep.copy(
+            srsCards = ep.srsCards + (word to updated),
+            vocabularyMasteredCount = ep.vocabularyMasteredCount + if (quality >= 1 && prev.repetitions == 0) 1 else 0,
+            englishXp = ep.englishXp + if (quality >= 1) 10 else 3
+        )
+        persistAtomically(cur.copy(englishProgress = updatedEp))
+    }
+
+    fun saveMistake(record: MistakeRecord) {
+        val cur = _state.value
+        val ep = cur.englishProgress
+        if (ep.mistakeNotebook.any { it.prompt == record.prompt }) return
+        val updatedList = (listOf(record) + ep.mistakeNotebook).take(40)
+        persistAtomically(cur.copy(englishProgress = ep.copy(mistakeNotebook = updatedList)))
+    }
+
+    fun removeMistake(id: String) {
+        val cur = _state.value
+        val ep = cur.englishProgress
+        val updatedList = ep.mistakeNotebook.filterNot { it.id == id }
+        val badges = cur.unlockedBadges + "Mistake Crusher"
+        persistAtomically(
+            cur.copy(
+                englishProgress = ep.copy(mistakeNotebook = updatedList, englishXp = ep.englishXp + 15),
+                unlockedBadges = badges
+            )
+        )
+    }
+
+    fun toggleBookmarkWord(word: String) {
+        val cur = _state.value
+        val ep = cur.englishProgress
+        val updated = if (word in ep.bookmarkedWords) ep.bookmarkedWords - word else ep.bookmarkedWords + word
+        persistAtomically(cur.copy(englishProgress = ep.copy(bookmarkedWords = updated)))
+    }
+
+    fun recordBossChallengeCompleted(bonusXp: Int = 150) {
+        val cur = _state.value
+        val today = currentEpochDay()
+        val missions = cur.dailyMissionsCompleted + "Complete Daily Boss Challenge"
+        persistAtomically(
+            cur.copy(
+                lastBossChallengeEpochDay = today,
+                brainProgress = cur.brainProgress.copy(brainXp = cur.brainProgress.brainXp + bonusXp / 2),
+                englishProgress = cur.englishProgress.copy(englishXp = cur.englishProgress.englishXp + bonusXp / 2),
+                dailyMissionsCompleted = missions
+            )
+        )
     }
 
     fun recordWritingScore(score: Int) {

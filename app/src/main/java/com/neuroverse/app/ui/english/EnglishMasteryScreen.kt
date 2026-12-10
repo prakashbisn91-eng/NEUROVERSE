@@ -114,7 +114,12 @@ fun EnglishMasteryScreen(
     onOpenDay: (Int) -> Unit,
     onOpenEnglishGame: (String) -> Unit,
     onOpenConversationAi: () -> Unit,
-    speechHelper: SpeechHelper? = null
+    speechHelper: SpeechHelper? = null,
+    backendUrl: String = "",
+    authToken: String = "",
+    onRateSrs: (String, Int) -> Unit = { _, _ -> },
+    onClearMistake: (String) -> Unit = {},
+    onToggleBookmark: (String) -> Unit = {}
 ) {
     var activeTab by rememberSaveable { mutableStateOf(EnglishHubTab.PATH) }
     val currentLevel = remember(progress.currentDay) {
@@ -564,6 +569,17 @@ fun EnglishMasteryScreen(
             }
 
             if (activeTab == EnglishHubTab.FLUENCY) {
+                item {
+                    EnglishUltimateLab(
+                        progress = progress,
+                        speechHelper = speechHelper,
+                        backendUrl = backendUrl,
+                        authToken = authToken,
+                        onRateSrs = onRateSrs,
+                        onClearMistake = onClearMistake,
+                        onToggleBookmark = onToggleBookmark
+                    )
+                }
                 item {
                     EnglishFluencyLabSection(speechHelper = speechHelper)
                 }
