@@ -75,6 +75,7 @@ import com.neuroverse.app.ui.theme.ErrorRed
 import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.SuccessGreen
 import com.neuroverse.app.ui.theme.XpAmber
+import com.neuroverse.app.utils.SoundFxHelper
 import com.neuroverse.app.utils.SpeechHelper
 
 @Composable
@@ -378,9 +379,11 @@ fun EnglishGamePlayScreen(
                                         streak++
                                         if (streak > bestStreak) bestStreak = streak
                                         score += 100 + (streak * 15)
+                                        SoundFxHelper.playCorrect()
                                     } else {
                                         streak = 0
                                         if (hearts > 0) hearts--
+                                        SoundFxHelper.playWrong()
                                     }
                                 },
                             shape = RoundedCornerShape(18.dp),
@@ -470,6 +473,7 @@ fun EnglishGamePlayScreen(
                                         selectedOption = -1
                                     } else {
                                         finished = true
+                                        SoundFxHelper.playVictory()
                                         onGameCompleted(gameType.id, score, correctCount, questions.size)
                                     }
                                 },

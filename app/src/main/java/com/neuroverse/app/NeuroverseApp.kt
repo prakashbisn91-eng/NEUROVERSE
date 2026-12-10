@@ -88,6 +88,7 @@ import com.neuroverse.app.ui.theme.NeuroCyan
 import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.NeuroverseTheme
 import com.neuroverse.app.ui.theme.XpAmber
+import com.neuroverse.app.utils.SoundFxHelper
 import com.neuroverse.app.utils.SpeechHelper
 import com.neuroverse.app.utils.rememberDebouncedClick
 
@@ -107,6 +108,7 @@ fun NeuroverseApp() {
 
     LaunchedEffect(state.preferences.soundAndTtsEnabled) {
         speechHelper.enabled = state.preferences.soundAndTtsEnabled
+        SoundFxHelper.enabled = state.preferences.soundAndTtsEnabled
     }
 
     DisposableEffect(Unit) {
@@ -320,7 +322,9 @@ fun NeuroverseApp() {
                                 repository.markEnglishSectionCompleted(d, sec, vocabCount)
                             },
                             onRecordWritingScore = { score -> repository.recordWritingScore(score) },
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            backendUrl = state.preferences.backendEndpointUrl,
+                            authToken = state.preferences.backendAuthToken
                         )
                     }
 
@@ -342,7 +346,9 @@ fun NeuroverseApp() {
                     composable(NavRoutes.ENGLISH_CONVERSATION) {
                         ConversationAiScreen(
                             speechHelper = speechHelper,
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            backendUrl = state.preferences.backendEndpointUrl,
+                            authToken = state.preferences.backendAuthToken
                         )
                     }
 
@@ -367,7 +373,9 @@ fun NeuroverseApp() {
                         SettingsScreen(
                             preferences = state.preferences,
                             onUpdatePreferences = { transform -> repository.updatePreferences(transform) },
-                            onResetProgress = { repository.resetAllProgress() }
+                            onResetProgress = { repository.resetAllProgress() },
+                            onExportBackup = { repository.exportProgressJson() },
+                            onImportBackup = { raw -> repository.importProgressJson(raw) }
                         )
                     }
                 }

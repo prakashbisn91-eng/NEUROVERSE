@@ -236,4 +236,24 @@ class ProgressRepository(context: Context) {
         val prefs = _state.value.preferences
         persistAtomically(NeuroverseState(preferences = prefs, lastActiveEpochDay = currentEpochDay()))
     }
+
+    fun exportProgressJson(): String {
+        return try {
+            json.encodeToString(_state.value)
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    fun importProgressJson(rawJson: String): Boolean {
+        val trimmed = rawJson.trim()
+        if (trimmed.isBlank()) return false
+        return try {
+            val decoded = json.decodeFromString<NeuroverseState>(trimmed)
+            persistAtomically(decoded)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 }

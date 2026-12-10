@@ -43,6 +43,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.neuroverse.app.database.AdaptiveEngine
@@ -202,6 +207,69 @@ fun ProgressDashboardScreen(state: NeuroverseState) {
                                             .fillMaxSize()
                                             .background(Color(0xFF34D399))
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            
+            // 1B. PEAK / LUMOSITY-STYLE 6-AXIS COGNITIVE RADAR CHART
+            item {
+                val neuroScore = ((bp.overallAccuracyPercent * 6) + (bp.totalLevelsCompleted * 12) + (bp.brainXp / 5)).coerceIn(100, 1000)
+                val radarAxes = listOf(
+                    "Memory" to ((bp.categoryMetrics[CognitiveCategory.WORKING_MEMORY.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "Logic" to ((bp.categoryMetrics[CognitiveCategory.LOGICAL_THINKING.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "Speed" to ((bp.categoryMetrics[CognitiveCategory.PROCESSING_SPEED.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "Focus" to ((bp.categoryMetrics[CognitiveCategory.ATTENTION_FOCUS.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "Math" to ((bp.categoryMetrics[CognitiveCategory.MENTAL_MATH.name]?.accuracyPercent ?: 28) / 100f).coerceIn(0.18f, 1f),
+                    "English" to ((ep.englishAccuracyPercent.takeIf { it > 0 } ?: 32) / 100f).coerceIn(0.18f, 1f)
+                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    border = BorderStroke(1.dp, NeuroIndigo.copy(alpha = 0.25f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "6-Axis Cognitive Radar",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = NeuroIndigo.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = "NEURO $neuroScore / 1000",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NeuroIndigo,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        CognitiveRadarChart(axes = radarAxes)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            radarAxes.forEach { (lbl, frac) ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("${(frac * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, color = NeuroIndigo)
+                                    Text(lbl, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -669,5 +737,68 @@ private fun LegendDot(color: Color, label: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
         )
+    }
+}
+
+
+@Composable
+private fun CognitiveRadarChart(
+    axes: List<Pair<String, Float>>
+) {
+    Canvas(
+        modifier = Modifier
+            .size(190.dp)
+            .padding(8.dp)
+    ) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val maxR = (minOf(size.width, size.height) / 2f) * 0.92f
+        val count = axes.size.coerceAtLeast(3)
+
+        // Concentric hexagonal rings
+        listOf(0.33f, 0.66f, 1.0f).forEach { ring ->
+            val ringPath = Path()
+            for (i in 0 until count) {
+                val angle = (-PI / 2.0) + (2.0 * PI * i / count)
+                val x = cx + (maxR * ring * cos(angle)).toFloat()
+                val y = cy + (maxR * ring * sin(angle)).toFloat()
+                if (i == 0) ringPath.moveTo(x, y) else ringPath.lineTo(x, y)
+            }
+            ringPath.close()
+            drawPath(ringPath, color = Color(0xFF94A3B8).copy(alpha = 0.35f), style = Stroke(width = 1.6f))
+        }
+
+        // Spokes
+        for (i in 0 until count) {
+            val angle = (-PI / 2.0) + (2.0 * PI * i / count)
+            val x = cx + (maxR * cos(angle)).toFloat()
+            val y = cy + (maxR * sin(angle)).toFloat()
+            drawLine(
+                color = Color(0xFF94A3B8).copy(alpha = 0.28f),
+                start = Offset(cx, cy),
+                end = Offset(x, y),
+                strokeWidth = 1.4f
+            )
+        }
+
+        // Filled cognitive polygon
+        val dataPath = Path()
+        axes.forEachIndexed { i, (_, frac) ->
+            val angle = (-PI / 2.0) + (2.0 * PI * i / count)
+            val x = cx + (maxR * frac * cos(angle)).toFloat()
+            val y = cy + (maxR * frac * sin(angle)).toFloat()
+            if (i == 0) dataPath.moveTo(x, y) else dataPath.lineTo(x, y)
+        }
+        dataPath.close()
+        drawPath(dataPath, color = NeuroIndigo.copy(alpha = 0.26f))
+        drawPath(dataPath, color = NeuroIndigo, style = Stroke(width = 3.2f))
+
+        // Vertex dots
+        axes.forEachIndexed { i, (_, frac) ->
+            val angle = (-PI / 2.0) + (2.0 * PI * i / count)
+            val x = cx + (maxR * frac * cos(angle)).toFloat()
+            val y = cy + (maxR * frac * sin(angle)).toFloat()
+            drawCircle(color = EnglishPrimary, radius = 5.5f, center = Offset(x, y))
+        }
     }
 }

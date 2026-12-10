@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.sp
 import com.neuroverse.app.ai.NeuroAiService
 import com.neuroverse.app.models.AiAssistanceMode
@@ -84,8 +86,14 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     preferences: UserPreferences,
     onUpdatePreferences: ((UserPreferences) -> UserPreferences) -> Unit,
-    onResetProgress: () -> Unit
+    onResetProgress: () -> Unit,
+    onExportBackup: (() -> String)? = null,
+    onImportBackup: ((String) -> Boolean)? = null
 ) {
+    val clipboardManager = LocalClipboardManager.current
+    var showRestoreDialog by rememberSaveable { mutableStateOf(false) }
+    var restoreInput by rememberSaveable { mutableStateOf("") }
+    var backupNotice by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var nameInput by rememberSaveable(preferences.displayName) { mutableStateOf(preferences.displayName) }
     var endpointInput by rememberSaveable(preferences.backendEndpointUrl) { mutableStateOf(preferences.backendEndpointUrl) }
@@ -564,6 +572,29 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (onExportBackup != null && onImportBackup != null) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val data = onExportBackup()
+                                        if (data.isNotBlank()) {
+                                            clipboardManager.setText(AnnotatedString(data))
+                                            backupNotice = "Backup copied to clipboard! Paste it in Notes to keep safe."
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 46.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("Copy Backup", fontWeight = FontWeight.Bold) }
+                                OutlinedButton(
+                                    onClick = { showRestoreDialog = true },
+                                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 46.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("Restore", fontWeight = FontWeight.Bold) }
+                            }
+                            if (backupNotice.isNotBlank()) {
+                                Text(backupNotice, style = MaterialTheme.typography.labelMedium, color = SuccessGreen, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         OutlinedButton(
                             onClick = { showResetDialog = true },
                             modifier = Modifier
@@ -579,6 +610,34 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    
+    if (showRestoreDialog && onImportBackup != null) {
+        AlertDialog(
+            onDismissRequest = { showRestoreDialog = false },
+            title = { Text("Restore Progress Backup", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                OutlinedTextField(
+                    value = restoreInput,
+                    onValueChange = { restoreInput = it },
+                    label = { Text("Paste Backup JSON") },
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val ok = onImportBackup(restoreInput)
+                    showRestoreDialog = false
+                    restoreInput = ""
+                    backupNotice = if (ok) "Progress restored successfully!" else "Invalid backup JSON format."
+                }) { Text("Restore", color = SuccessGreen, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showResetDialog) {

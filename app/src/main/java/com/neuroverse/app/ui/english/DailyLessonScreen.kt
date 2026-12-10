@@ -103,7 +103,13 @@ import com.neuroverse.app.ui.theme.ErrorRed
 import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.SuccessGreen
 import com.neuroverse.app.ui.theme.XpAmber
+import com.neuroverse.app.ai.NeuroAiService
+import com.neuroverse.app.models.ActiveScreenContext
+import com.neuroverse.app.models.AiAssistanceMode
+import com.neuroverse.app.utils.SoundFxHelper
 import com.neuroverse.app.utils.SpeechHelper
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import java.util.Locale
 
 private data class LessonTabMeta(
@@ -120,8 +126,13 @@ fun DailyLessonScreen(
     speechHelper: SpeechHelper,
     onMarkSectionComplete: (day: Int, sectionCode: String, vocabCount: Int) -> Unit,
     onRecordWritingScore: (Int) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    backendUrl: String = "",
+    authToken: String = ""
 ) {
+    val scope = rememberCoroutineScope()
+    var aiRewriteText by remember(dayNumber) { mutableStateOf("") }
+    var isRewriting by remember(dayNumber) { mutableStateOf(false) }
     val lesson = remember(dayNumber) { EnglishCourseData.getLessonForDay(dayNumber) }
     var activeSection by rememberSaveable(dayNumber) { mutableStateOf("A") }
 
@@ -561,6 +572,7 @@ fun DailyLessonScreen(
                             onSelect = { idx ->
                                 grammarPicked = idx
                                 if (idx == lesson.grammar.correctIndex) {
+                                    SoundFxHelper.playCorrect()
                                     onMarkSectionComplete(dayNumber, "B", 0)
                                 }
                             }
@@ -686,6 +698,7 @@ fun DailyLessonScreen(
                             onSelect = { idx ->
                                 readingPicked = idx
                                 if (idx == lesson.reading.correctIndex) {
+                                    SoundFxHelper.playCorrect()
                                     onMarkSectionComplete(dayNumber, "C", 0)
                                 }
                             }
@@ -912,6 +925,57 @@ fun DailyLessonScreen(
                                     containerColor = EnglishPrimary,
                                     modifier = Modifier.fillMaxWidth()
                                 )
+
+                                OutlinedButton(
+                                    onClick = {
+                                        val draft = writingDraft.trim()
+                                        if (draft.isBlank() || isRewriting) return@OutlinedButton
+                                        isRewriting = true
+                                        SoundFxHelper.playClick()
+                                        scope.launch {
+                                            val resp = NeuroAiService.ask(
+                                                userPrompt = "Rewrite this English learner's paragraph into clean, natural, professional English and list 2 quick tips in simple Hindi:\n$draft",
+                                                mode = AiAssistanceMode.LEARNING,
+                                                screenContext = ActiveScreenContext(screenName = "English Writing Studio"),
+                                                backendUrl = backendUrl,
+                                                authToken = authToken
+                                            )
+                                            aiRewriteText = if (!resp.isDemoMode && resp.text.isNotBlank()) {
+                                                resp.text.trim()
+                                            } else {
+                                                val fixed = draft
+                                                    .replace(Regex("\\bi\\b"), "I")
+                                                    .replace(Regex("\\bi am agree\\b", RegexOption.IGNORE_CASE), "I agree")
+                                                    .replace(Regex("\\breturn back\\b", RegexOption.IGNORE_CASE), "return")
+                                                    .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+                                                    .let { if (it.endsWith(".") || it.endsWith("!") || it.endsWith("?")) it else "$it." }
+                                                "Polished Version:\n$fixed\n\nTip: Connect Cloud Gemini in Settings for full native-level AI rewrites!"
+                                            }
+                                            isRewriting = false
+                                        }
+                                    },
+                                    enabled = writingDraft.isNotBlank() && !isRewriting,
+                                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = NeuroIndigo)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(if (isRewriting) "Polishing with AI..." else "AI Pro Rewrite (Before → After)", color = NeuroIndigo, fontWeight = FontWeight.Bold)
+                                }
+
+                                if (aiRewriteText.isNotBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = NeuroIndigo.copy(alpha = 0.08f),
+                                        border = BorderStroke(1.dp, NeuroIndigo.copy(alpha = 0.30f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("AI Pro Rewrite", style = MaterialTheme.typography.labelLarge, color = NeuroIndigo, fontWeight = FontWeight.ExtraBold)
+                                            Text(aiRewriteText, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1005,6 +1069,7 @@ fun DailyLessonScreen(
                             onSelect = { idx ->
                                 listeningPicked = idx
                                 if (idx == lesson.listening.correctIndex) {
+                                    SoundFxHelper.playCorrect()
                                     onMarkSectionComplete(dayNumber, "E", 0)
                                 }
                             }

@@ -80,6 +80,7 @@ import com.neuroverse.app.models.ConversationScenario
 import com.neuroverse.app.models.EnglishGameType
 import com.neuroverse.app.models.EnglishLevel
 import com.neuroverse.app.models.EnglishMasteryProgress
+import com.neuroverse.app.ui.components.EnglishGameThumbnail
 import com.neuroverse.app.ui.components.NeuroTopBar
 import com.neuroverse.app.ui.theme.EnglishAccent
 import com.neuroverse.app.ui.theme.EnglishPrimary
@@ -607,20 +608,7 @@ fun EnglishMasteryScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(cardAccent.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.SportsEsports,
-                                    contentDescription = null,
-                                    tint = cardAccent,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
+                            EnglishGameThumbnail(gameType = game, size = 54.dp)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = game.title,

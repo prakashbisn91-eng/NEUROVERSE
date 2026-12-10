@@ -5,7 +5,6 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,10 +14,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,10 +35,9 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -55,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,8 +61,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.neuroverse.app.ai.NeuroAiService
 import com.neuroverse.app.english.ConversationEngine
 import com.neuroverse.app.english.ConversationFeedbackReport
+import com.neuroverse.app.models.ActiveScreenContext
+import com.neuroverse.app.models.AiAssistanceMode
 import com.neuroverse.app.models.ConversationMode
 import com.neuroverse.app.models.ConversationScenario
 import com.neuroverse.app.models.ConversationTurn
@@ -74,17 +75,25 @@ import com.neuroverse.app.ui.theme.EnglishPrimary
 import com.neuroverse.app.ui.theme.NeuroIndigo
 import com.neuroverse.app.ui.theme.SuccessGreen
 import com.neuroverse.app.ui.theme.XpAmber
+import com.neuroverse.app.utils.SoundFxHelper
 import com.neuroverse.app.utils.SpeechHelper
+import kotlinx.coroutines.launch
 
 @Composable
 fun ConversationAiScreen(
     speechHelper: SpeechHelper,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    backendUrl: String = "",
+    authToken: String = ""
 ) {
+    val scope = rememberCoroutineScope()
     var scenario by rememberSaveable { mutableStateOf(ConversationScenario.FRIEND) }
     var mode by rememberSaveable { mutableStateOf(ConversationMode.HINDI_ENGLISH) }
     var inputText by rememberSaveable { mutableStateOf("") }
+    var isThinking by remember { mutableStateOf(false) }
     var feedbackReport by remember { mutableStateOf<ConversationFeedbackReport?>(null) }
+
+    val isCloudAiLive = NeuroAiService.sanitizeBackendUrl(backendUrl).startsWith("https://")
 
     var turns by remember(scenario) {
         mutableStateOf(
@@ -105,8 +114,7 @@ fun ConversationAiScreen(
 
     val listState = rememberLazyListState()
 
-    // Auto-scroll smoothly whenever a new chat turn or feedback arrives
-    LaunchedEffect(turns.size, feedbackReport != null) {
+    LaunchedEffect(turns.size, isThinking, feedbackReport != null) {
         val targetIndex = (turns.size - 1).coerceAtLeast(0)
         listState.animateScrollToItem(targetIndex)
     }
@@ -124,35 +132,69 @@ fun ConversationAiScreen(
 
     val sendUserMessage: (String) -> Unit = { rawText ->
         val clean = rawText.trim()
-        if (clean.isNotBlank()) {
+        if (clean.isNotBlank() && !isThinking) {
+            SoundFxHelper.playClick()
             val userTurn = ConversationTurn(
                 id = "u_${System.currentTimeMillis()}",
                 isUser = true,
                 text = clean
             )
-            val reply = ConversationEngine.generatePartnerReply(
-                scenario = scenario,
-                mode = mode,
-                userMessage = clean,
-                turnIndex = turns.count { it.isUser }
-            )
-            turns = turns + userTurn + reply
+            turns = turns + userTurn
             inputText = ""
             feedbackReport = null
-            speechHelper.speak(reply.text, mode.speechRate)
+
+            if (isCloudAiLive) {
+                isThinking = true
+                scope.launch {
+                    val roleplayPrompt = "You are playing the role of '${scenario.roleLabel}' in an English practice roleplay (${scenario.title}). " +
+                        "The learner just said: \"$clean\". Reply naturally in 1-2 short friendly English sentences and ask one easy follow-up question."
+                    val aiResp = NeuroAiService.ask(
+                        userPrompt = roleplayPrompt,
+                        mode = AiAssistanceMode.LEARNING,
+                        screenContext = ActiveScreenContext(screenName = "English Conversation Partner"),
+                        backendUrl = backendUrl,
+                        authToken = authToken
+                    )
+                    val replyTurn = if (!aiResp.isDemoMode && aiResp.text.isNotBlank()) {
+                        ConversationTurn(
+                            id = "ai_cloud_${System.currentTimeMillis()}",
+                            isUser = false,
+                            text = aiResp.text.trim(),
+                            hindiSupport = if (mode.bilingual) "Cloud Gemini AI Roleplay • बोलकर या टाइप करके आगे जवाब दें।" else ""
+                        )
+                    } else {
+                        ConversationEngine.generatePartnerReply(scenario, mode, clean, turns.count { it.isUser })
+                    }
+                    turns = turns + replyTurn
+                    isThinking = false
+                    speechHelper.speak(replyTurn.text, mode.speechRate)
+                }
+            } else {
+                val reply = ConversationEngine.generatePartnerReply(
+                    scenario = scenario,
+                    mode = mode,
+                    userMessage = clean,
+                    turnIndex = turns.count { it.isUser }
+                )
+                turns = turns + reply
+                speechHelper.speak(reply.text, mode.speechRate)
+            }
         }
     }
 
     val quickReplies = remember(scenario) { quickRepliesForScenario(scenario) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
         NeuroTopBar(
             title = "AI Conversation Partner",
-            subtitle = "${scenario.title} • ${mode.label}",
+            subtitle = "${scenario.title} • ${if (isCloudAiLive) "Cloud Gemini Live" else mode.label}",
             onBack = onBack
         )
 
-        // Compact Scenario & Mode Header Bar
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 2.dp
@@ -195,7 +237,6 @@ fun ConversationAiScreen(
             }
         }
 
-        // Chat Transcript with True Left/Right Chat Bubbles
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -291,7 +332,19 @@ fun ConversationAiScreen(
                 }
             }
 
-            // Post-Conversation Feedback Report Card
+            if (isThinking) {
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(start = 42.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EnglishPrimary)
+                        Text("${scenario.roleLabel} is replying...", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
             feedbackReport?.let { report ->
                 item {
                     Card(
@@ -318,11 +371,7 @@ fun ConversationAiScreen(
                             }
                             Text(text = report.encouragement, style = MaterialTheme.typography.bodyMedium)
                             report.gentleCorrections.forEach { tip ->
-                                Text(
-                                    text = "• $tip",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                                Text(text = "• $tip", style = MaterialTheme.typography.bodySmall)
                             }
                             Text(
                                 text = "Next Goal: ${report.nextTip}",
@@ -336,7 +385,6 @@ fun ConversationAiScreen(
             }
         }
 
-        // 1-Tap Quick-Reply Starter Chips + Input Bar
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 6.dp
@@ -394,23 +442,23 @@ fun ConversationAiScreen(
                         modifier = Modifier.weight(1f),
                         placeholder = { Text("Type or tap mic to reply...") },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(22.dp)
                     )
 
                     IconButton(
                         onClick = { sendUserMessage(inputText) },
-                        enabled = inputText.isNotBlank(),
+                        enabled = inputText.isNotBlank() && !isThinking,
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
                             .background(
-                                if (inputText.isNotBlank()) EnglishPrimary else MaterialTheme.colorScheme.surfaceVariant
+                                if (inputText.isNotBlank() && !isThinking) EnglishPrimary else MaterialTheme.colorScheme.surfaceVariant
                             )
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Send",
-                            tint = if (inputText.isNotBlank()) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (inputText.isNotBlank() && !isThinking) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -421,6 +469,7 @@ fun ConversationAiScreen(
                 ) {
                     OutlinedButton(
                         onClick = {
+                            SoundFxHelper.playVictory()
                             feedbackReport = ConversationEngine.buildPostConversationFeedback(turns)
                         },
                         modifier = Modifier.weight(1f),
