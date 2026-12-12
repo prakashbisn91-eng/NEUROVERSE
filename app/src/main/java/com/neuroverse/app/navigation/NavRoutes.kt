@@ -13,6 +13,10 @@ object NavRoutes {
     const val BRAIN_DETAIL = "brain_detail/{gameId}"
     const val BRAIN_PLAY = "brain_play/{gameId}/{level}/{mode}/{randomized}"
 
+    // Strategic Thinking Sub-routes
+    const val STRATEGY_HUB = "strategy_hub"
+    const val STRATEGY_PLAY = "strategy_play/{gameId}"
+
     // English Mastery Sub-routes
     const val ENGLISH_DAY = "english_day/{dayNumber}"
     const val ENGLISH_GAME = "english_game/{gameId}"
@@ -24,6 +28,7 @@ object NavRoutes {
 
     fun englishDay(dayNumber: Int) = "english_day/$dayNumber"
     fun englishGame(gameId: String) = "english_game/$gameId"
+    fun strategyPlay(gameId: String) = "strategy_play/$gameId"
 
     val primaryTabs = setOf(HOME, BRAIN_ARENA, ENGLISH_MASTERY, PROGRESS, NEURO_AI, SETTINGS)
 }

@@ -82,6 +82,8 @@ import com.neuroverse.app.ui.english.EnglishMasteryScreen
 import com.neuroverse.app.ui.home.HomeScreen
 import com.neuroverse.app.ui.progress.ProgressDashboardScreen
 import com.neuroverse.app.ui.settings.SettingsScreen
+import com.neuroverse.app.ui.strategy.StrategyHubScreen
+import com.neuroverse.app.ui.strategy.StrategyPlayScreen
 import com.neuroverse.app.ui.theme.BrainPrimary
 import com.neuroverse.app.ui.theme.EnglishPrimary
 import com.neuroverse.app.ui.theme.NeuroCyan
@@ -357,6 +359,28 @@ fun NeuroverseApp() {
                             onBack = { navController.popBackStack() },
                             backendUrl = state.preferences.backendEndpointUrl,
                             authToken = state.preferences.backendAuthToken
+                        )
+                    }
+
+
+                    composable(NavRoutes.STRATEGY_HUB) {
+                        StrategyHubScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenGame = { gameId ->
+                                navController.navigate(NavRoutes.strategyPlay(gameId)) { launchSingleTop = true }
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = NavRoutes.STRATEGY_PLAY,
+                        arguments = listOf(navArgument("gameId") { type = NavType.StringType })
+                    ) { entry ->
+                        val gameId = entry.arguments?.getString("gameId").orEmpty()
+                        StrategyPlayScreen(
+                            gameId = gameId,
+                            onBack = { navController.popBackStack() },
+                            onAwardXp = { xp -> repository.recordBossChallengeCompleted(xp) }
                         )
                     }
 

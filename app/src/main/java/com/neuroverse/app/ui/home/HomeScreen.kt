@@ -178,7 +178,7 @@ fun HomeScreen(
                                 color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = "✦ NEUROVERSE 2030 EDITION v6.0",
+                                    text = "✦ NEUROVERSE 2030 EDITION v6.5",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFE0F2FE),
                                     fontWeight = FontWeight.Bold,
@@ -266,6 +266,66 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // NEW v6.5: Strategic Thinking Command Center (4 Visual + 4 Mind Tactical Games)
+            item {
+                Card(
+                    onClick = { onNavigate(NavRoutes.STRATEGY_HUB) },
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    border = BorderStroke(1.5.dp, Color(0xFF38BDF8).copy(alpha = 0.55f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF1E1B4B), Color(0xFF4338CA), Color(0xFF0E7490))
+                                )
+                            )
+                            .padding(18.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0xFF38BDF8).copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        text = "NEW v6.5 • STRATEGIC THINKING",
+                                        color = Color(0xFF7DD3FC),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "8 GAMES →",
+                                    color = Color(0xFFFBBF24),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Text(
+                                text = "Strategic Thinking Lab",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "4 Visual Board Games (Knight Chess, Territory AI, Laser Optics, Supply Network) + 4 Tactical Mind Games (2nd-Order, Game Theory/Nash, OODA Triage, Inversion) + 8 Frameworks.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFE0F2FE),
+                                lineHeight = 18.sp
+                            )
                         }
                     }
                 }

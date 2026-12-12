@@ -13,8 +13,8 @@ android {
         applicationId = "com.neuroverse.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "6.0.0"
+        versionCode = 12
+        versionName = "6.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
